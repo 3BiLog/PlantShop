@@ -1,427 +1,574 @@
-import { useState } from 'react';
-import { Button } from '../../components/ui/button.tsx';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card.tsx';
-import { Badge } from '../../components/ui/badge.tsx';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs.tsx';
-import { Input } from '../../components/ui/input.tsx';
-import { Label } from '../../components/ui/label.tsx';
-import { Textarea } from '../../components/ui/textarea.tsx';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select.tsx';
-import { 
-  Leaf, 
-  DollarSign, 
-  Package, 
-  Users, 
-  TrendingUp, 
-  Plus,
-  Edit,
-  Trash2,
-  Eye
-} from 'lucide-react';
-import { Link, Navigate } from 'react-router-dom';
-import { mockPlants, mockOrders, categories } from '../../lib/data.ts';
-import { useAuthStore } from '../../lib/store.ts';
+// src/pages/admin/Dashboard.tsx
+import { useState, useEffect } from "react";
+import { Button } from "../../components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
+import { Badge } from "../../components/ui/badge";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../../components/ui/tabs";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import { Textarea } from "../../components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
+import { toast } from "../../components/ui/use-toast";
+import { Leaf, Edit, Trash2, DollarSign, Package, Users } from "lucide-react";
+import { Navigate } from "react-router-dom";
+import { useAuthStore } from "../../lib/store";
+import { apiGet, apiPost, apiPut, apiDelete } from "../../lib/utils";
+
+// DÙNG HEADER CHUNG – ĐÃ XÓA HẾT PHẦN NAV CŨ
+import Header from "../Header";
+
+interface Plant {
+  _id?: string;
+  id?: string;
+  name: string;
+  price: number;
+  category: string;
+  image: string;
+  description: string;
+  careInstructions?: string;
+  featured?: boolean;
+  stock?: number;
+}
+
+interface Order {
+  _id: string;
+  totalPrice: number;
+  status: string;
+  user: { name: string };
+  createdAt: string;
+}
 
 export default function Dashboard() {
-  const user = useAuthStore((state) => state.user);
+  const { user } = useAuthStore();
+  const [products, setProducts] = useState<Plant[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [newPlant, setNewPlant] = useState({
-    name: '',
-    price: '',
-    category: '',
-    description: '',
-    careInstructions: '',
-    image: '',
-    featured: false
+    name: "",
+    price: "",
+    category: "",
+    description: "",
+    careInstructions: "",
+    image: "",
+    featured: false,
   });
 
-  if (!user || !user.isAdmin) {
+  // Bảo vệ route admin
+  if (!user || user.role !== "admin") {
     return <Navigate to="/login" replace />;
   }
 
-  // Calculate dashboard stats
-  const totalRevenue = mockOrders.reduce((sum, order) => sum + order.total, 0);
-  const totalOrders = mockOrders.length;
-  const totalProducts = mockPlants.length;
-  const totalCustomers = 156; // Mock data
+  useEffect(() => {
+    const fetchAll = async () => {
+      try {
+        setLoading(true);
+        const [prods, ords, cats] = await Promise.all([
+          apiGet<Plant[]>("/api/products"),
+          apiGet<Order[]>("/api/orders"),
+          apiGet<string[]>("/api/products/categories"),
+        ]);
+        setProducts(prods);
+        setOrders(ords);
+        setCategories(cats.filter(Boolean));
+      } catch (err: any) {
+        toast({
+          title: "Lỗi",
+          description: err.message || "Không thể tải dữ liệu",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAll();
+  }, []);
 
-  const recentOrders = mockOrders.slice(0, 5);
-  const topProducts = mockPlants.filter(plant => plant.featured).slice(0, 4);
+  const handleAddProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const data = {
+      name: newPlant.name.trim(),
+      price: Number(newPlant.price),
+      category: newPlant.category,
+      description: newPlant.description.trim(),
+      careInstructions: newPlant.careInstructions.trim(),
+      image: newPlant.image.trim(),
+      featured: newPlant.featured,
+      stock: 10,
+    };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'delivered':
-        return 'bg-green-100 text-green-800';
-      case 'shipped':
-        return 'bg-blue-100 text-blue-800';
-      case 'processing':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'pending':
-        return 'bg-gray-100 text-gray-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
+    if (!data.name || !data.price || !data.category || !data.image) {
+      toast({
+        title: "Lỗi",
+        description: "Điền đầy đủ các trường bắt buộc!",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const created = await apiPost<Plant>("/api/products", data);
+      setProducts((prev) => [...prev, created]);
+      toast({
+        title: "Thành công!",
+        description: `"${created.name}" đã được thêm vào kho!`,
+      });
+      setNewPlant({
+        name: "",
+        price: "",
+        category: "",
+        description: "",
+        careInstructions: "",
+        image: "",
+        featured: false,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Lỗi",
+        description: err.message || "Thêm sản phẩm thất bại",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleAddProduct = (e: React.FormEvent) => {
-    e.preventDefault();
-    // In a real app, this would make an API call
-    console.log('Adding product:', newPlant);
-    // Reset form
-    setNewPlant({
-      name: '',
-      price: '',
-      category: '',
-      description: '',
-      careInstructions: '',
-      image: '',
-      featured: false
-    });
+  const ProductItem = ({ plant }: { plant: Plant }) => {
+    const [openEdit, setOpenEdit] = useState(false);
+    const [openDelete, setOpenDelete] = useState(false);
+    const [editing, setEditing] = useState(plant);
+
+    const handleUpdate = async (e: React.FormEvent) => {
+      e.preventDefault();
+      try {
+        const updated = await apiPut<Plant>(
+          `/api/products/${plant._id || plant.id}`,
+          editing
+        );
+        setProducts((prev) =>
+          prev.map((p) =>
+            (p._id || p.id) === (plant._id || plant.id) ? updated : p
+          )
+        );
+        toast({ title: "Cập nhật thành công!", description: updated.name });
+        setOpenEdit(false);
+      } catch {
+        toast({
+          title: "Lỗi",
+          description: "Cập nhật thất bại",
+          variant: "destructive",
+        });
+      }
+    };
+
+    const handleDelete = async () => {
+      try {
+        await apiDelete(`/api/products/${plant._id || plant.id}`);
+        setProducts((prev) =>
+          prev.filter((p) => (p._id || p.id) !== (plant._id || plant.id))
+        );
+        toast({
+          title: "Đã xoá!",
+          description: `${plant.name} đã bị xoá vĩnh viễn`,
+        });
+        setOpenDelete(false);
+      } catch {
+        toast({
+          title: "Lỗi",
+          description: "Xoá thất bại",
+          variant: "destructive",
+        });
+      }
+    };
+
+    return (
+      <>
+        <Card>
+          <CardContent className="p-6 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <img
+                src={plant.image}
+                alt={plant.name}
+                className="w-20 h-20 object-cover rounded-lg"
+              />
+              <div>
+                <h3 className="font-semibold text-lg">{plant.name}</h3>
+                <p className="text-sm text-gray-600">
+                  {plant.category} • {plant.price.toLocaleString()}đ
+                </p>
+                {plant.featured && (
+                  <Badge className="mt-1 bg-emerald-100 text-emerald-800">
+                    Nổi bật
+                  </Badge>
+                )}
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setEditing(plant);
+                  setOpenEdit(true);
+                }}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-red-600 hover:text-red-700"
+                onClick={() => setOpenDelete(true)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Modal Sửa */}
+        {openEdit && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <Card className="w-full max-w-2xl">
+              <CardHeader>
+                <CardTitle>Chỉnh sửa sản phẩm</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleUpdate} className="space-y-4">
+                  <Input
+                    placeholder="Tên sản phẩm"
+                    value={editing.name}
+                    onChange={(e) =>
+                      setEditing({ ...editing, name: e.target.value })
+                    }
+                  />
+                  <Input
+                    type="number"
+                    placeholder="Giá"
+                    value={editing.price}
+                    onChange={(e) =>
+                      setEditing({ ...editing, price: Number(e.target.value) })
+                    }
+                  />
+                  <Input
+                    placeholder="Danh mục"
+                    value={editing.category}
+                    onChange={(e) =>
+                      setEditing({ ...editing, category: e.target.value })
+                    }
+                  />
+                  <Textarea
+                    placeholder="Mô tả"
+                    value={editing.description}
+                    onChange={(e) =>
+                      setEditing({ ...editing, description: e.target.value })
+                    }
+                  />
+                  <Input
+                    placeholder="Link ảnh"
+                    value={editing.image}
+                    onChange={(e) =>
+                      setEditing({ ...editing, image: e.target.value })
+                    }
+                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={editing.featured}
+                      onChange={(e) =>
+                        setEditing({ ...editing, featured: e.target.checked })
+                      }
+                    />
+                    <label>Nổi bật</label>
+                  </div>
+                  <div className="flex justify-end gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setOpenEdit(false)}
+                    >
+                      Huỷ
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      Lưu thay đổi
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Modal Xoá */}
+        {openDelete && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <Card className="w-96">
+              <CardHeader>
+                <CardTitle className="text-red-600">Xoá sản phẩm?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p>
+                  Bạn có chắc chắn muốn xoá <strong>{plant.name}</strong>?
+                </p>
+                <p className="text-sm text-gray-500 mt-2">
+                  Hành động này không thể hoàn tác.
+                </p>
+                <div className="flex justify-end gap-3 mt-6">
+                  <Button
+                    variant="outline"
+                    onClick={() => setOpenDelete(false)}
+                  >
+                    Huỷ
+                  </Button>
+                  <Button
+                    className="bg-red-600 hover:bg-red-700"
+                    onClick={handleDelete}
+                  >
+                    Xoá vĩnh viễn
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+      </>
+    );
   };
+
+  const totalRevenue = orders.reduce((sum, o) => sum + o.totalPrice, 0);
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Navigation */}
-      <nav className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link to="/" className="flex items-center space-x-2">
-              <Leaf className="h-8 w-8 text-green-600" />
-              <span className="text-2xl font-bold text-gray-900">PlantShop Admin</span>
-            </Link>
-            
-            <div className="flex items-center space-x-6">
-              <Link to="/" className="text-gray-700 hover:text-green-600 transition-colors">
-                Store
-              </Link>
-              <Link to="/admin/dashboard" className="text-green-600 font-medium">
-                Dashboard
-              </Link>
-              <span className="text-gray-700">Welcome, {user.name}</span>
-            </div>
-          </div>
-        </div>
-      </nav>
+      {/* DÙNG HEADER CHUNG – ĐÃ XÓA HẾT PHẦN NAV CŨ */}
+      <Header />
 
+      {/* Nội dung Dashboard */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Admin Dashboard</h1>
-          <p className="text-gray-600">Manage your plant shop and track performance</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            Admin Dashboard
+          </h1>
+          <p className="text-gray-600">Quản lý cửa hàng cây cảnh của bạn</p>
         </div>
 
-        {/* Stats Cards */}
+        {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Doanh thu</CardTitle>
+              <DollarSign className="h-4 w-4 text-green-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${totalRevenue.toFixed(2)}</div>
-              <p className="text-xs text-muted-foreground">
-                <span className="text-green-600">+12.5%</span> from last month
-              </p>
+              <div className="text-2xl font-bold">
+                {totalRevenue.toLocaleString()}đ
+              </div>
             </CardContent>
           </Card>
-
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
-              <Package className="h-4 w-4 text-muted-foreground" />
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Đơn hàng</CardTitle>
+              <Package className="h-4 w-4 text-blue-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{totalOrders}</div>
-              <p className="text-xs text-muted-foreground">
-                <span className="text-green-600">+8.2%</span> from last month
-              </p>
+              <div className="text-2xl font-bold">{orders.length}</div>
             </CardContent>
           </Card>
-
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Products</CardTitle>
-              <Leaf className="h-4 w-4 text-muted-foreground" />
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Sản phẩm</CardTitle>
+              <Leaf className="h-4 w-4 text-green-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{totalProducts}</div>
-              <p className="text-xs text-muted-foreground">
-                <span className="text-blue-600">+2</span> added this week
-              </p>
+              <div className="text-2xl font-bold">{products.length}</div>
             </CardContent>
           </Card>
-
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Customers</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Khách hàng</CardTitle>
+              <Users className="h-4 w-4 text-purple-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{totalCustomers}</div>
-              <p className="text-xs text-muted-foreground">
-                <span className="text-green-600">+15</span> new this month
-              </p>
+              <div className="text-2xl font-bold">156</div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Main Content Tabs */}
-        <Tabs defaultValue="overview" className="space-y-6">
+        {/* Tabs Sản phẩm & Đơn hàng */}
+        <Tabs defaultValue="products" className="space-y-6">
           <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="products">Products</TabsTrigger>
-            <TabsTrigger value="orders">Orders</TabsTrigger>
+            <TabsTrigger value="products">Sản phẩm</TabsTrigger>
+            <TabsTrigger value="orders">Đơn hàng</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Recent Orders */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Recent Orders</CardTitle>
-                  <CardDescription>Latest customer orders</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {recentOrders.map((order) => (
-                      <div key={order.id} className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">#{order.id}</p>
-                          <p className="text-sm text-gray-600">{order.customerName}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-medium">${order.total.toFixed(2)}</p>
-                          <Badge className={getStatusColor(order.status)}>
-                            {order.status}
-                          </Badge>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Top Products */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Featured Products</CardTitle>
-                  <CardDescription>Your highlighted plants</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {topProducts.map((product) => (
-                      <div key={product.id} className="flex items-center space-x-4">
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                          className="w-12 h-12 object-cover rounded-lg"
-                        />
-                        <div className="flex-1">
-                          <p className="font-medium">{product.name}</p>
-                          <p className="text-sm text-gray-600">{product.category}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-medium">${product.price}</p>
-                          <div className="flex items-center text-sm text-green-600">
-                            <TrendingUp className="h-3 w-3 mr-1" />
-                            Popular
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-
           <TabsContent value="products" className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold">Product Management</h2>
-              <Button className="bg-green-600 hover:bg-green-700">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Product
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Add Product Form */}
-              <Card className="lg:col-span-1">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Form thêm sản phẩm */}
+              <Card>
                 <CardHeader>
-                  <CardTitle>Add New Product</CardTitle>
+                  <CardTitle>Thêm sản phẩm mới</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleAddProduct} className="space-y-4">
                     <div>
-                      <Label htmlFor="name">Product Name</Label>
+                      <Label>Tên *</Label>
                       <Input
-                        id="name"
                         value={newPlant.name}
-                        onChange={(e) => setNewPlant({ ...newPlant, name: e.target.value })}
+                        onChange={(e) =>
+                          setNewPlant({ ...newPlant, name: e.target.value })
+                        }
                         required
                       />
                     </div>
-                    
                     <div>
-                      <Label htmlFor="price">Price</Label>
+                      <Label>Giá *</Label>
                       <Input
-                        id="price"
                         type="number"
-                        step="0.01"
                         value={newPlant.price}
-                        onChange={(e) => setNewPlant({ ...newPlant, price: e.target.value })}
+                        onChange={(e) =>
+                          setNewPlant({ ...newPlant, price: e.target.value })
+                        }
                         required
                       />
                     </div>
-                    
                     <div>
-                      <Label htmlFor="category">Category</Label>
-                      <Select value={newPlant.category} onValueChange={(value) => setNewPlant({ ...newPlant, category: value })}>
+                      <Label>Danh mục *</Label>
+                      <Select
+                        value={newPlant.category}
+                        onValueChange={(v) =>
+                          setNewPlant({ ...newPlant, category: v })
+                        }
+                      >
                         <SelectTrigger>
-                          <SelectValue placeholder="Select category" />
+                          <SelectValue placeholder="Chọn danh mục" />
                         </SelectTrigger>
                         <SelectContent>
-                          {categories.filter(cat => cat !== 'All').map((category) => (
-                            <SelectItem key={category} value={category}>
-                              {category}
+                          {categories.map((c) => (
+                            <SelectItem key={c} value={c}>
+                              {c}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
-                    
                     <div>
-                      <Label htmlFor="description">Description</Label>
+                      <Label>Mô tả</Label>
                       <Textarea
-                        id="description"
                         value={newPlant.description}
-                        onChange={(e) => setNewPlant({ ...newPlant, description: e.target.value })}
-                        required
+                        onChange={(e) =>
+                          setNewPlant({
+                            ...newPlant,
+                            description: e.target.value,
+                          })
+                        }
                       />
                     </div>
-                    
                     <div>
-                      <Label htmlFor="care">Care Instructions</Label>
-                      <Textarea
-                        id="care"
-                        value={newPlant.careInstructions}
-                        onChange={(e) => setNewPlant({ ...newPlant, careInstructions: e.target.value })}
-                        required
-                      />
-                    </div>
-                    
-                    <div>
-                      <Label htmlFor="image">Image URL</Label>
+                      <Label>Ảnh URL</Label>
                       <Input
-                        id="image"
-                        type="url"
                         value={newPlant.image}
-                        onChange={(e) => setNewPlant({ ...newPlant, image: e.target.value })}
-                        required
+                        onChange={(e) =>
+                          setNewPlant({ ...newPlant, image: e.target.value })
+                        }
                       />
                     </div>
-                    
-                    <Button type="submit" className="w-full bg-green-600 hover:bg-green-700">
-                      Add Product
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={newPlant.featured}
+                        onChange={(e) =>
+                          setNewPlant({
+                            ...newPlant,
+                            featured: e.target.checked,
+                          })
+                        }
+                      />
+                      <Label>Nổi bật</Label>
+                    </div>
+                    <Button
+                      type="submit"
+                      className="w-full bg-green-600 hover:bg-green-700"
+                      disabled={loading}
+                    >
+                      {loading ? "Đang thêm..." : "Thêm sản phẩm"}
                     </Button>
                   </form>
                 </CardContent>
               </Card>
 
-              {/* Products List */}
+              {/* Danh sách sản phẩm */}
               <div className="lg:col-span-2 space-y-4">
-                {mockPlants.map((plant) => (
-                  <Card key={plant.id}>
-                    <CardContent className="p-6">
-                      <div className="flex items-center space-x-4">
-                        <img
-                          src={plant.image}
-                          alt={plant.name}
-                          className="w-16 h-16 object-cover rounded-lg"
-                        />
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-lg">{plant.name}</h3>
-                          <p className="text-gray-600 text-sm">{plant.category} • ${plant.price}</p>
-                          <div className="flex items-center space-x-2 mt-2">
-                            {plant.featured && (
-                              <Badge className="bg-green-100 text-green-800">Featured</Badge>
-                            )}
-                            <Badge variant={plant.inStock ? "default" : "destructive"}>
-                              {plant.inStock ? "In Stock" : "Out of Stock"}
-                            </Badge>
-                          </div>
-                        </div>
-                        <div className="flex space-x-2">
-                          <Button variant="outline" size="sm">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button variant="outline" size="sm">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                {loading ? (
+                  <p className="text-center py-8">Đang tải sản phẩm...</p>
+                ) : products.length === 0 ? (
+                  <p className="text-center py-8">Chưa có sản phẩm nào</p>
+                ) : (
+                  products.map((plant) => (
+                    <ProductItem key={plant._id || plant.id} plant={plant} />
+                  ))
+                )}
               </div>
             </div>
           </TabsContent>
 
-          <TabsContent value="orders" className="space-y-6">
-            <h2 className="text-2xl font-bold">Order Management</h2>
-            
+          <TabsContent value="orders">
             <div className="space-y-4">
-              {mockOrders.map((order) => (
-                <Card key={order.id}>
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div>
-                        <h3 className="font-semibold text-lg">Order #{order.id}</h3>
-                        <p className="text-gray-600">
-                          {order.customerName} • {new Date(order.createdAt).toLocaleDateString()}
-                        </p>
+              {orders.length === 0 ? (
+                <p className="text-center py-8 text-gray-500">
+                  Chưa có đơn hàng nào
+                </p>
+              ) : (
+                orders.map((order) => (
+                  <Card key={order._id}>
+                    <CardContent className="p-6">
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <h3 className="font-semibold">
+                            Order #{order._id.slice(-6)}
+                          </h3>
+                          <p className="text-sm text-gray-600">
+                            {order.user?.name || "Khách vãng lai"}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-lg">
+                            {order.totalPrice.toLocaleString()}đ
+                          </p>
+                          <Badge
+                            variant={
+                              order.status === "delivered"
+                                ? "default"
+                                : "secondary"
+                            }
+                          >
+                            {order.status}
+                          </Badge>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <p className="font-bold text-lg">${order.total.toFixed(2)}</p>
-                        <Badge className={getStatusColor(order.status)}>
-                          {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
-                        </Badge>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-2 mb-4">
-                      {order.items.map((item, index) => {
-                        const plant = mockPlants.find(p => p.id === item.plantId);
-                        return plant ? (
-                          <div key={index} className="flex justify-between text-sm">
-                            <span>{plant.name} × {item.quantity}</span>
-                            <span>${(item.quantity * item.price).toFixed(2)}</span>
-                          </div>
-                        ) : null;
-                      })}
-                    </div>
-                    
-                    <div className="flex space-x-2">
-                      <Button variant="outline" size="sm">
-                        View Details
-                      </Button>
-                      <Select defaultValue={order.status}>
-                        <SelectTrigger className="w-32">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pending">Pending</SelectItem>
-                          <SelectItem value="processing">Processing</SelectItem>
-                          <SelectItem value="shipped">Shipped</SelectItem>
-                          <SelectItem value="delivered">Delivered</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                    </CardContent>
+                  </Card>
+                ))
+              )}
             </div>
           </TabsContent>
         </Tabs>

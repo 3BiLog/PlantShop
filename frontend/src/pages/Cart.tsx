@@ -1,33 +1,78 @@
-import { Button } from '../components/ui/button.tsx';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card.tsx';
-import { Separator } from '../components/ui/separator.tsx';
-import { ShoppingCart, Leaf, Minus, Plus, Trash2, ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { mockPlants } from '../lib/data.ts';
-import { useAuthStore, useCartStore } from '../lib/store.ts';
-import { apiPost } from '../lib/utils.ts';
+// src/pages/Cart.tsx
+import { useEffect, useState } from "react";
+import { Button } from "../components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
+import { Separator } from "../components/ui/separator";
+import {
+  ShoppingCart,
+  Leaf,
+  Minus,
+  Plus,
+  Trash2,
+  ArrowLeft,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAuthStore, useCartStore, getCartTotalPrice } from "../lib/store";
+import { apiPost, apiGet } from "../lib/utils";
+
+// DÙNG HEADER CHUNG – ĐÃ XÓA HẾT NAV CŨ
+import Header from "./Header";
+
+interface Plant {
+  id: string;
+  name: string;
+  price: number;
+  category: string;
+  image: string;
+}
 
 export default function Cart() {
-  const { items, updateQuantity, removeItem, clearCart, getTotalPrice } = useCartStore();
-  const token = useAuthStore((s) => s.token);
-  const user = useAuthStore((s) => s.user);
-  const logout = useAuthStore((s) => s.logout);
-  
-  const cartItems = items.map(item => {
-    const plant = mockPlants.find(p => p.id === item.id);
-    return plant ? { ...plant, quantity: item.quantity } : null;
-  }).filter((item): item is NonNullable<typeof item> => item !== null);
+  const { items, updateQuantity, removeItem, clearCart } = useCartStore();
+  const { token, user, logout } = useAuthStore();
 
-  const totalPrice = getTotalPrice();
-  const tax = totalPrice * 0.08; // 8% tax
+  const [plants, setPlants] = useState<Plant[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [totalPrice, setTotalPrice] = useState(0);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const data = await apiGet<Plant[]>("/api/products");
+        setPlants(data || []);
+        const total = await getCartTotalPrice();
+        setTotalPrice(total);
+      } catch (err) {
+        console.error("Lỗi tải dữ liệu giỏ hàng:", err);
+        setPlants([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, [items]);
+
+  const cartItems = items
+    .map((item) => {
+      const plant = plants.find((p) => p.id === item.id);
+      return plant ? { ...plant, quantity: item.quantity } : null;
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  const tax = totalPrice * 0.08;
   const shipping = totalPrice > 50 ? 0 : 9.99;
   const finalTotal = totalPrice + tax + shipping;
 
   const handleCheckout = async () => {
     if (!token) {
-      alert('Please login to checkout');
+      alert("Vui lòng đăng nhập để thanh toán!");
       return;
     }
+
     const payload = {
       items: cartItems.map((p) => ({
         product: p.id,
@@ -36,177 +81,146 @@ export default function Cart() {
         price: p.price,
         quantity: p.quantity,
       })),
-      shippingAddress: { fullName: 'Guest', phone: '', address: 'N/A', city: '' },
-      paymentMethod: 'COD',
+      shippingAddress: {
+        fullName: user?.name || "Khách lẻ",
+        phone: "",
+        address: "N/A",
+        city: "",
+      },
+      paymentMethod: "COD",
     };
+
     try {
-      await apiPost('/api/orders', payload, token || undefined);
+      await apiPost("/api/orders", payload);
       clearCart();
-      alert('Order placed successfully');
+      alert("Đặt hàng thành công! Cảm ơn bạn đã mua cây cảnh");
     } catch (e: any) {
-      alert(e?.message || 'Failed to place order');
+      alert(e?.message || "Đặt hàng thất bại, vui lòng thử lại");
     }
   };
 
-  if (cartItems.length === 0) {
+  // Loading
+  if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        {/* Navigation */}
-        <nav className="bg-white shadow-sm border-b">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center h-16">
-              <Link to="/" className="flex items-center space-x-2">
-                <Leaf className="h-8 w-8 text-green-600" />
-                <span className="text-2xl font-bold text-gray-900">PlantShop</span>
-              </Link>
-              
-              <div className="flex items-center space-x-6">
-                <Link to="/" className="text-gray-700 hover:text-green-600 transition-colors">
-                  Home
-                </Link>
-                <Link to="/shop" className="text-gray-700 hover:text-green-600 transition-colors">
-                  Shop
-                </Link>
-                <Link to="/orders" className="text-gray-700 hover:text-green-600 transition-colors">
-                  Orders
-                </Link>
-                <Link to="/login" className="text-gray-700 hover:text-green-600 transition-colors">
-                  Login
-                </Link>
-                <Link to="/cart" className="text-green-600 font-medium">
-                  Cart
-                </Link>
-              </div>
-            </div>
-          </div>
-        </nav>
-
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="text-center">
-            <ShoppingCart className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Your cart is empty</h2>
-            <p className="text-gray-600 mb-8">
-              Looks like you haven't added any plants to your cart yet.
-            </p>
-            <Link to="/shop">
-              <Button className="bg-green-600 hover:bg-green-700">
-                Continue Shopping
-              </Button>
-            </Link>
-          </div>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
+          <p className="text-xl text-gray-600">Đang tải giỏ hàng...</p>
         </div>
       </div>
     );
   }
 
+  // Giỏ hàng trống
+  if (cartItems.length === 0) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+
+        <div className="max-w-4xl mx-auto px-4 py-16 text-center">
+          <ShoppingCart className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            Giỏ hàng trống
+          </h2>
+          <p className="text-gray-600 mb-8">
+            Bạn chưa thêm cây nào vào giỏ hàng cả.
+          </p>
+          <Link to="/shop">
+            <Button className="bg-green-600 hover:bg-green-700">
+              Tiếp tục mua sắm
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Giỏ hàng có sản phẩm
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Navigation */}
-      <nav className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link to="/" className="flex items-center space-x-2">
-              <Leaf className="h-8 w-8 text-green-600" />
-              <span className="text-2xl font-bold text-gray-900">PlantShop</span>
-            </Link>
-            
-            <div className="flex items-center space-x-6">
-              <Link to="/" className="text-gray-700 hover:text-green-600 transition-colors">
-                Home
-              </Link>
-              <Link to="/shop" className="text-gray-700 hover:text-green-600 transition-colors">
-                Shop
-              </Link>
-              <Link to="/orders" className="text-gray-700 hover:text-green-600 transition-colors">
-                Orders
-              </Link>
-              {user ? (
-                <div className="flex items-center gap-3">
-                  <span className="text-gray-700">Hi, {user.name}</span>
-                  <Button variant="outline" size="sm" onClick={logout}>Logout</Button>
-                </div>
-              ) : (
-                <Link to="/login" className="text-gray-700 hover:text-green-600 transition-colors">
-                  Login
-                </Link>
-              )}
-              <Link to="/cart" className="text-green-600 font-medium">
-                Cart ({items.length})
-              </Link>
-            </div>
-          </div>
-        </div>
-      </nav>
+      {/* DÙNG HEADER CHUNG – ĐẸP NHƯ ADMIN */}
+      <Header />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Back Button */}
-        <Link to="/shop" className="inline-flex items-center space-x-2 text-green-600 hover:text-green-700 mb-6">
+        {/* Nút quay lại */}
+        <Link
+          to="/shop"
+          className="inline-flex items-center gap-2 text-green-600 hover:text-green-700 mb-6"
+        >
           <ArrowLeft className="h-4 w-4" />
-          <span>Continue Shopping</span>
+          <span>Tiếp tục mua sắm</span>
         </Link>
 
-        {/* Header */}
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Shopping Cart</h1>
-          <Button 
-            variant="outline" 
+          <h1 className="text-3xl font-bold text-gray-900">Giỏ hàng của bạn</h1>
+          <Button
+            variant="outline"
             onClick={clearCart}
             className="text-red-600 border-red-600 hover:bg-red-50"
           >
-            Clear Cart
+            Xóa toàn bộ giỏ hàng
           </Button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Cart Items */}
-          <div className="lg:col-span-2 space-y-4">
+          {/* Danh sách sản phẩm */}
+          <div className="lg:col-span-2 space-y-6">
             {cartItems.map((item) => (
               <Card key={item.id}>
                 <CardContent className="p-6">
-                  <div className="flex items-center space-x-4">
+                  <div className="flex items-center gap-6">
                     <img
                       src={item.image}
                       alt={item.name}
-                      className="w-20 h-20 object-cover rounded-lg"
+                      className="w-24 h-24 object-cover rounded-lg"
                     />
-                    
+
                     <div className="flex-1">
-                      <Link to={`/product/${item.id}`} className="hover:text-green-600">
+                      <Link
+                        to={`/product/${item.id}`}
+                        className="hover:text-green-600"
+                      >
                         <h3 className="font-semibold text-lg">{item.name}</h3>
                       </Link>
-                      <p className="text-gray-600 text-sm mb-2">{item.category}</p>
-                      <p className="text-green-600 font-bold">${item.price}</p>
+                      <p className="text-gray-600 text-sm">{item.category}</p>
+                      <p className="text-green-600 font-bold text-lg mt-1">
+                        {item.price.toLocaleString()}đ
+                      </p>
                     </div>
 
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center gap-3">
                       <Button
                         variant="outline"
-                        size="sm"
-                        onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                        size="icon"
+                        onClick={() =>
+                          updateQuantity(item.id, item.quantity - 1)
+                        }
                       >
                         <Minus className="h-4 w-4" />
                       </Button>
-                      <span className="px-3 py-1 text-center min-w-[40px]">
+                      <span className="w-12 text-center font-medium">
                         {item.quantity}
                       </span>
                       <Button
                         variant="outline"
-                        size="sm"
-                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                        size="icon"
+                        onClick={() =>
+                          updateQuantity(item.id, item.quantity + 1)
+                        }
                       >
                         <Plus className="h-4 w-4" />
                       </Button>
                     </div>
 
                     <div className="text-right">
-                      <p className="font-semibold text-lg">
-                        ${(item.price * item.quantity).toFixed(2)}
+                      <p className="font-bold text-lg">
+                        {(item.price * item.quantity).toLocaleString()}đ
                       </p>
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => removeItem(item.id)}
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        className="text-red-600 hover:bg-red-50 mt-2"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -217,48 +231,58 @@ export default function Cart() {
             ))}
           </div>
 
-          {/* Order Summary */}
-          <div className="lg:col-span-1">
-            <Card className="sticky top-8">
+          {/* Tổng tiền */}
+          <div>
+            <Card className="sticky top-24">
               <CardHeader>
-                <CardTitle>Order Summary</CardTitle>
+                <CardTitle>Tổng thanh toán</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex justify-between">
-                  <span>Subtotal ({items.reduce((sum, item) => sum + item.quantity, 0)} items)</span>
-                  <span>${totalPrice.toFixed(2)}</span>
+                  <span>
+                    Tạm tính ({items.reduce((s, i) => s + i.quantity, 0)} sản
+                    phẩm)
+                  </span>
+                  <span>{totalPrice.toLocaleString()}đ</span>
                 </div>
-                
                 <div className="flex justify-between">
-                  <span>Tax</span>
-                  <span>${tax.toFixed(2)}</span>
+                  <span>Thuế (8%)</span>
+                  <span>{tax.toFixed(0)}đ</span>
                 </div>
-                
                 <div className="flex justify-between">
-                  <span>Shipping</span>
-                  <span>{shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}</span>
+                  <span>Phí vận chuyển</span>
+                  <span>
+                    {shipping === 0 ? "Miễn phí" : `${shipping.toFixed(2)}$`}
+                  </span>
                 </div>
-                
                 {shipping > 0 && (
-                  <p className="text-sm text-gray-600">
-                    Free shipping on orders over $50
+                  <p className="text-xs text-gray-500">
+                    Miễn phí vận chuyển cho đơn trên 50$
                   </p>
                 )}
-                
+
                 <Separator />
-                
-                <div className="flex justify-between text-lg font-bold">
-                  <span>Total</span>
-                  <span>${finalTotal.toFixed(2)}</span>
+
+                <div className="flex justify-between text-xl font-bold">
+                  <span>Tổng cộng</span>
+                  <span className="text-green-600">
+                    {finalTotal.toFixed(2)}$
+                  </span>
                 </div>
-                
-                <Button onClick={handleCheckout} className="w-full bg-green-600 hover:bg-green-700" size="lg">
-                  Proceed to Checkout
+
+                <Button
+                  onClick={handleCheckout}
+                  className="w-full bg-green-600 hover:bg-green-700 text-lg h-12"
+                >
+                  Thanh toán ngay
                 </Button>
-                
-                <div className="text-center">
-                  <Link to="/shop" className="text-green-600 hover:text-green-700 text-sm">
-                    Continue Shopping
+
+                <div className="text-center pt-4">
+                  <Link
+                    to="/shop"
+                    className="text-green-600 hover:underline text-sm"
+                  >
+                    ← Tiếp tục mua sắm
                   </Link>
                 </div>
               </CardContent>

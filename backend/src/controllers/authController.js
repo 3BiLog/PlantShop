@@ -31,22 +31,3 @@ export const login = async (req, res) => {
   }
 };
 
-export const seedAdmin = async (_req, res) => {
-  try {
-    const email = process.env.ADMIN_EMAIL || "admin@plantshop.com";
-    const password = process.env.ADMIN_PASSWORD || "admin123";
-    const name = process.env.ADMIN_NAME || "Admin User";
-
-    const existing = await User.findOne({ email });
-    if (existing) {
-      return res.json({ message: "Admin already exists", email });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-    const user = await User.create({ name, email, passwordHash, isAdmin: true });
-    return res.status(201).json({ _id: user._id, name: user.name, email: user.email, isAdmin: user.isAdmin });
-  } catch (err) {
-    return res.status(500).json({ message: err.message });
-  }
-};
-

@@ -1,93 +1,110 @@
-import { Button } from '../components/ui/button.tsx';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card.tsx';
-import { Badge } from '../components/ui/badge.tsx';
-import { Separator } from '../components/ui/separator.tsx';
-import { Leaf, Package, Calendar, DollarSign } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { mockPlants } from '../lib/data.ts';
-import { useAuthStore } from '../lib/store.ts';
-import { useEffect, useState } from 'react';
-import { apiGet } from '../lib/utils.ts';
+// src/pages/Orders.tsx
+import { useEffect, useState } from "react";
+import { Button } from "../components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
+import { Badge } from "../components/ui/badge";
+import { Separator } from "../components/ui/separator";
+import { Package, Calendar, DollarSign } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAuthStore } from "../lib/store";
+import { apiGet } from "../lib/utils";
+import ImageWithFallback from "../components/ImageWithFallback";
+
+// DÙNG HEADER CHUNG – ĐÃ XÓA HẾT NAV CŨ
+import Header from "./Header";
+
+interface OrderItem {
+  product: string | number;
+  name: string;
+  price: number;
+  quantity: number;
+  image?: string;
+}
+
+interface Order {
+  _id: string;
+  createdAt: string;
+  totalPrice: number;
+  status: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  items: OrderItem[];
+}
 
 export default function Orders() {
-  const user = useAuthStore((state) => state.user);
-  const token = useAuthStore((state) => state.token);
-  const [orders, setOrders] = useState<any[]>([]);
+  const { user, token } = useAuthStore();
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const load = async () => {
-      if (!token) return;
+    if (!token) return;
+
+    const loadOrders = async () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await apiGet<any[]>("/api/orders/mine", token);
-        setOrders(res);
+        const data = await apiGet<Order[]>("/api/orders/mine");
+        setOrders(data || []);
       } catch (e: any) {
-        setError(e?.message || 'Failed to load orders');
+        setError(e?.message || "Không thể tải đơn hàng");
       } finally {
         setLoading(false);
       }
     };
-    load();
+
+    loadOrders();
   }, [token]);
 
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'delivered':
-        return 'bg-green-100 text-green-800';
-      case 'shipped':
-        return 'bg-blue-100 text-blue-800';
-      case 'processing':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'pending':
-        return 'bg-gray-100 text-gray-800';
+    switch (status.toLowerCase()) {
+      case "delivered":
+        return "bg-green-100 text-green-800";
+      case "shipped":
+        return "bg-blue-100 text-blue-800";
+      case "processing":
+        return "bg-yellow-100 text-yellow-800";
+      case "pending":
+        return "bg-gray-100 text-gray-800";
       default:
-        return 'bg-gray-100 text-gray-800';
+        return "bg-gray-100 text-gray-800";
     }
   };
 
+  const formatStatus = (status: string) => {
+    const map: Record<string, string> = {
+      delivered: "Đã giao",
+      shipped: "Đang giao",
+      processing: "Đang xử lý",
+      pending: "Chờ xác nhận",
+    };
+    return map[status.toLowerCase()] || status;
+  };
+
+  // Chưa đăng nhập
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50">
-        {/* Navigation */}
-        <nav className="bg-white shadow-sm border-b">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center h-16">
-              <Link to="/" className="flex items-center space-x-2">
-                <Leaf className="h-8 w-8 text-green-600" />
-                <span className="text-2xl font-bold text-gray-900">PlantShop</span>
-              </Link>
-              
-              <div className="flex items-center space-x-6">
-                <Link to="/" className="text-gray-700 hover:text-green-600 transition-colors">
-                  Home
-                </Link>
-                <Link to="/shop" className="text-gray-700 hover:text-green-600 transition-colors">
-                  Shop
-                </Link>
-                <Link to="/login" className="text-gray-700 hover:text-green-600 transition-colors">
-                  Login
-                </Link>
-              </div>
-            </div>
-          </div>
-        </nav>
+        <Header />
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="text-center">
-            <Package className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Please log in</h2>
-            <p className="text-gray-600 mb-8">
-              You need to be logged in to view your order history.
-            </p>
-            <Link to="/login">
-              <Button className="bg-green-600 hover:bg-green-700">
-                Login to Your Account
-              </Button>
-            </Link>
-          </div>
+        <div className="max-w-4xl mx-auto px-4 py-16 text-center">
+          <Package className="h-16 w-16 text-gray-400 mx-auto mb-6" />
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">
+            Vui lòng đăng nhập
+          </h2>
+          <p className="text-lg text-gray-600 mb-8">
+            Bạn cần đăng nhập để xem lịch sử đơn hàng
+          </p>
+          <Link to="/login">
+            <Button size="lg" className="bg-green-600 hover:bg-green-700">
+              Đăng nhập ngay
+            </Button>
+          </Link>
         </div>
       </div>
     );
@@ -95,149 +112,147 @@ export default function Orders() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Navigation */}
-      <nav className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link to="/" className="flex items-center space-x-2">
-              <Leaf className="h-8 w-8 text-green-600" />
-              <span className="text-2xl font-bold text-gray-900">PlantShop</span>
-            </Link>
-            
-            <div className="flex items-center space-x-6">
-              <Link to="/" className="text-gray-700 hover:text-green-600 transition-colors">
-                Home
-              </Link>
-              <Link to="/shop" className="text-gray-700 hover:text-green-600 transition-colors">
-                Shop
-              </Link>
-              <Link to="/orders" className="text-green-600 font-medium">
-                Orders
-              </Link>
-              <Link to="/cart" className="text-gray-700 hover:text-green-600 transition-colors">
-                Cart
-              </Link>
-              <span className="text-gray-700">Welcome, {user.name}</span>
-              {user.isAdmin && (
-                <Link to="/admin/dashboard" className="text-gray-700 hover:text-green-600 transition-colors">
-                  Admin
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
-      </nav>
+      {/* DÙNG HEADER CHUNG – ĐẸP NHƯ CẢ TRANG KHÁC */}
+      <Header />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Order History</h1>
-          <p className="text-gray-600">Track your plant purchases and deliveries</p>
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="mb-10">
+          <h1 className="text-4xl font-bold text-gray-900 mb-3">
+            Lịch sử đơn hàng
+          </h1>
+          <p className="text-lg text-gray-600">
+            Theo dõi và quản lý các đơn hàng cây cảnh của bạn
+          </p>
         </div>
 
         {error && (
-          <div className="mb-6 p-3 rounded border border-red-200 bg-red-50 text-red-700 text-sm">
+          <div className="mb-8 p-5 bg-red-50 border border-red-200 rounded-lg text-red-700">
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="text-center py-16">Loading...</div>
+          <div className="text-center py-20">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
+            <p className="mt-4 text-gray-600">Đang tải đơn hàng...</p>
+          </div>
         ) : orders.length === 0 ? (
-          <div className="text-center py-16">
-            <Package className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-xl font-medium text-gray-900 mb-2">No orders yet</h3>
-            <p className="text-gray-600 mb-8">
-              You haven't placed any orders yet. Start shopping to see your orders here.
+          <div className="text-center py-20 bg-white rounded-xl shadow-sm">
+            <Package className="h-20 w-20 text-gray-300 mx-auto mb-6" />
+            <h3 className="text-2xl font-semibold text-gray-900 mb-3">
+              Chưa có đơn hàng nào
+            </h3>
+            <p className="text-gray-600 mb-8 max-w-md mx-auto">
+              Bạn chưa mua cây nào cả. Đi chọn vài chậu cây xinh nào!
             </p>
             <Link to="/shop">
-              <Button className="bg-green-600 hover:bg-green-700">
-                Start Shopping
+              <Button size="lg" className="bg-green-600 hover:bg-green-700">
+                Mua sắm ngay
               </Button>
             </Link>
           </div>
         ) : (
-          <div className="space-y-6">
-            {(orders || []).map((order: any) => (
-              <Card key={order._id} className="overflow-hidden">
-                <CardHeader className="bg-gray-50">
-                  <div className="flex items-center justify-between">
+          <div className="space-y-8">
+            {orders.map((order) => (
+              <Card
+                key={order._id}
+                className="overflow-hidden border shadow-md hover:shadow-lg transition-shadow"
+              >
+                <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                      <CardTitle className="text-lg">Order #{order._id}</CardTitle>
-                      <div className="flex items-center space-x-4 text-sm text-gray-600 mt-1">
-                        <div className="flex items-center">
-                          <Calendar className="h-4 w-4 mr-1" />
-                          {new Date(order.createdAt).toLocaleDateString()}
+                      <CardTitle className="text-xl">
+                        Đơn hàng #{order._id.slice(-8).toUpperCase()}
+                      </CardTitle>
+                      <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-600">
+                        <div className="flex items-center gap-1">
+                          <Calendar className="h-4 w-4" />
+                          {new Date(order.createdAt).toLocaleDateString(
+                            "vi-VN"
+                          )}
                         </div>
-                        <div className="flex items-center">
-                          <DollarSign className="h-4 w-4 mr-1" />
-                          ${Number(order.totalPrice || 0).toFixed(2)}
+                        <div className="flex items-center gap-1">
+                          <DollarSign className="h-4 w-4" />
+                          <span className="font-semibold text-green-700">
+                            {Number(order.totalPrice).toLocaleString()}đ
+                          </span>
                         </div>
                       </div>
                     </div>
-                    <Badge className={getStatusColor(order.status || 'processing')}>
-                      {(order.status || 'processing').charAt(0).toUpperCase() + (order.status || 'processing').slice(1)}
+                    <Badge
+                      className={`text-sm font-medium px-4 py-2 ${getStatusColor(
+                        order.status
+                      )}`}
+                    >
+                      {formatStatus(order.status)}
                     </Badge>
                   </div>
                 </CardHeader>
-                
+
                 <CardContent className="p-6">
-                  <div className="space-y-4">
-                    {order.items.map((item: any, index: number) => {
-                      const plant = mockPlants.find(p => p.id === String(item.product)) ||
-                        mockPlants.find(p => p.name === item.name);
-                      if (!plant) return null;
-                      
-                      return (
-                        <div key={index} className="flex items-center space-x-4">
-                          <img
-                            src={plant.image}
-                            alt={plant.name}
-                            className="w-16 h-16 object-cover rounded-lg"
+                  <div className="space-y-5">
+                    {order.items.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-5 py-3 border-b last:border-0"
+                      >
+                        <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
+                          <ImageWithFallback
+                            src={item.image || "/placeholder-plant.jpg"}
+                            alt={item.name}
+                            className="w-full h-full object-cover"
                           />
-                          <div className="flex-1">
-                            <h4 className="font-medium">{plant.name}</h4>
-                            <p className="text-sm text-gray-600">
-                              Quantity: {item.quantity} × ${Number(item.price).toFixed(2)}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="font-medium">
-                              ${(item.quantity * Number(item.price)).toFixed(2)}
-                            </p>
-                          </div>
                         </div>
-                      );
-                    })}
+                        <div className="flex-1">
+                          <h4 className="font-medium text-gray-900">
+                            {item.name}
+                          </h4>
+                          <p className="text-sm text-gray-600 mt-1">
+                            {item.quantity} ×{" "}
+                            {Number(item.price).toLocaleString()}đ
+                          </p>
+                        </div>
+                        <div className="text-right font-semibold text-lg">
+                          {(
+                            item.quantity * Number(item.price)
+                          ).toLocaleString()}
+                          đ
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  
-                  <Separator className="my-4" />
-                  
-                  <div className="flex justify-between items-center">
-                    <div className="text-sm text-gray-600">
-                      <p>Payment: {order.paymentMethod}</p>
-                      <p>Status: {order.paymentStatus}</p>
+
+                  <Separator className="my-6" />
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                    <div>
+                      <p className="text-gray-600">Thanh toán:</p>
+                      <p className="font-medium">{order.paymentMethod}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-600">Trạng thái thanh toán:</p>
+                      <p className="font-medium capitalize">
+                        {order.paymentStatus}
+                      </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-lg font-bold">Total: ${Number(order.totalPrice || 0).toFixed(2)}</p>
+                      <p className="text-3xl font-bold text-green-600">
+                        {Number(order.totalPrice).toLocaleString()}đ
+                      </p>
                     </div>
                   </div>
-                  
-                  <div className="flex justify-between items-center mt-4">
-                    <div className="flex space-x-2">
-                      <Button variant="outline" size="sm">
-                        View Details
-                      </Button>
-                      {order.status === 'delivered' && (
-                        <Button variant="outline" size="sm">
-                          Reorder
-                        </Button>
-                      )}
-                    </div>
-                    
-                    {order.status === 'shipped' && (
-                      <Button variant="outline" size="sm">
-                        Track Package
+
+                  <div className="flex flex-wrap gap-3 mt-8">
+                    <Button variant="outline" size="sm">
+                      Xem chi tiết đơn hàng
+                    </Button>
+                    {order.status.toLowerCase() === "delivered" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="border-green-600 text-green-600"
+                      >
+                        Mua lại đơn này
                       </Button>
                     )}
                   </div>

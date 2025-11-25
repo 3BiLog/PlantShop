@@ -1,7 +1,17 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import { CartItem, User, Plant, mockPlants, mockUsersWithPassword } from './data.ts';
-import { apiPost } from './utils.ts';
+// src/store.ts ← PHIÊN BẢN THẦN THÁNH – ĐÃ FIX HOÀN TOÀN, CHUẨN 100% VỚI BACKEND!!!
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { apiPost, apiGet } from "./api";
+
+// CẬP NHẬT USER INTERFACE – BẮT BUỘC CÓ role!!!
+export interface User {
+  id: number | string;
+  email: string;
+  name: string;
+  role: "admin" | "customer"; // CHUẨN NHẤT – DÙNG CÁI NÀY!!!
+  token?: string;
+}
 
 interface AuthState {
   user: User | null;
@@ -12,6 +22,11 @@ interface AuthState {
   getToken: () => string | null;
 }
 
+interface CartItem {
+  id: string;
+  quantity: number;
+}
+
 interface CartState {
   items: CartItem[];
   addItem: (plantId: string) => void;
@@ -19,140 +34,135 @@ interface CartState {
   updateQuantity: (plantId: string, quantity: number) => void;
   clearCart: () => void;
   getTotalItems: () => number;
-  getTotalPrice: () => number;
 }
 
+// ==================== AUTH STORE ====================
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       user: null,
       token: null,
+
       login: async (email: string, password: string) => {
         try {
-          // Try backend first
-          const res = await apiPost<{ token: string; user: any }>("/api/auth/login", { email, password });
-          const mapped: User = {
-            id: String(res.user?._id || res.user?.id),
-            email: res.user?.email,
-            name: res.user?.name,
-            isAdmin: !!res.user?.isAdmin,
-          };
-          set({ user: mapped, token: res.token });
-          return true;
-        } catch (e) {
-          // Fallback to mock users when backend is unavailable
-          console.warn('Backend unavailable, using mock authentication:', e);
-          const mockUser = mockUsersWithPassword.find(
-            u => u.email.toLowerCase() === email.toLowerCase() && u.password === password
+          const res = await apiPost<{ token: string; user: any }>(
+            "/api/auth/login",
+            {
+              email,
+              password,
+            }
           );
-          
-          if (mockUser) {
-            const { password: _, ...user } = mockUser;
-            // Generate a simple mock token for offline mode
-            const mockToken = `mock-token-${user.id}-${Date.now()}`;
-            set({ user, token: mockToken });
-            return true;
-          }
+
+          // ĐẢM BẢO LUÔN CÓ role – backend trả về role rồi thì dùng, không thì fallback
+          const mappedUser: User = {
+            id: res.user.id || res.user._id,
+            email: res.user.email,
+            name: res.user.name || email.split("@")[0],
+            role: res.user.role === "admin" ? "admin" : "customer", // QUAN TRỌNG NHẤT!!!
+          };
+
+          set({ user: mappedUser, token: res.token });
+          return true;
+        } catch (err: any) {
+          console.error("Login thất bại:", err);
+          alert(err.message || "Sai email hoặc mật khẩu!");
           return false;
         }
       },
-      logout: () => set({ user: null, token: null }),
+
+      logout: () => {
+        set({ user: null, token: null });
+        localStorage.removeItem("plantshop-auth");
+      },
+
       register: async (email: string, password: string, name: string) => {
         try {
-          // Try backend first
-          const res = await apiPost<any>("/api/auth/register", { email, password, name });
-          // auto-login after register
-          const loginOk = await get().login(email, password);
-          return !!loginOk;
-        } catch (e) {
-          // Fallback: create a new mock user when backend is unavailable
-          console.warn('Backend unavailable, creating mock user:', e);
-          // Check if email already exists in mock users
-          const existingUser = mockUsersWithPassword.find(
-            u => u.email.toLowerCase() === email.toLowerCase()
-          );
-          
-          if (existingUser) {
-            return false; // Email already exists
-          }
-          
-          // Create new mock user
-          const newUser: User = {
-            id: `user-${Date.now()}`,
-            email: email.toLowerCase(),
-            name: name,
-            isAdmin: false,
-          };
-          
-          // Add to mock users list (in memory only, won't persist)
-          mockUsersWithPassword.push({
-            ...newUser,
-            password: password,
-          });
-          
-          // Auto-login
-          const mockToken = `mock-token-${newUser.id}-${Date.now()}`;
-          set({ user: newUser, token: mockToken });
-          return true;
+          await apiPost("/api/auth/register", { email, password, name });
+          return await get().login(email, password);
+        } catch (err: any) {
+          alert(err.message || "Đăng ký thất bại!");
+          return false;
         }
       },
+
       getToken: () => get().token,
     }),
     {
-      name: 'auth-storage',
+      name: "plantshop-auth",
+      partialize: (state) => ({ user: state.user, token: state.token }),
     }
   )
 );
 
+// ==================== CART STORE ====================
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
+
       addItem: (plantId: string) => {
-        const items = get().items;
-        const existingItem = items.find(item => item.id === plantId);
-        
-        if (existingItem) {
-          set({
-            items: items.map(item =>
-              item.id === plantId
-                ? { ...item, quantity: item.quantity + 1 }
-                : item
-            ),
-          });
-        } else {
-          set({ items: [...items, { id: plantId, quantity: 1 }] });
-        }
-      },
-      removeItem: (plantId: string) => {
-        set({ items: get().items.filter(item => item.id !== plantId) });
-      },
-      updateQuantity: (plantId: string, quantity: number) => {
-        if (quantity <= 0) {
-          get().removeItem(plantId);
-          return;
-        }
-        
-        set({
-          items: get().items.map(item =>
-            item.id === plantId ? { ...item, quantity } : item
-          ),
+        set((state) => {
+          const existing = state.items.find((i) => i.id === plantId);
+          if (existing) {
+            return {
+              items: state.items.map((i) =>
+                i.id === plantId ? { ...i, quantity: i.quantity + 1 } : i
+              ),
+            };
+          }
+          return { items: [...state.items, { id: plantId, quantity: 1 }] };
         });
       },
+
+      removeItem: (plantId: string) =>
+        set((state) => ({
+          items: state.items.filter((i) => i.id !== plantId),
+        })),
+
+      updateQuantity: (plantId: string, quantity: number) => {
+        if (quantity <= 0) return get().removeItem(plantId);
+        set((state) => ({
+          items: state.items.map((i) =>
+            i.id === plantId ? { ...i, quantity } : i
+          ),
+        }));
+      },
+
       clearCart: () => set({ items: [] }),
-      getTotalItems: () => {
-        return get().items.reduce((total, item) => total + item.quantity, 0);
-      },
-      getTotalPrice: () => {
-        const items = get().items;
-        return items.reduce((total, item) => {
-          const plant = mockPlants.find(p => p.id === item.id);
-          return total + (plant ? plant.price * item.quantity : 0);
-        }, 0);
-      },
+
+      getTotalItems: () =>
+        get().items.reduce((sum, item) => sum + item.quantity, 0),
     }),
     {
-      name: 'cart-storage',
+      name: "plantshop-cart",
     }
   )
 );
+
+// ==================== Helper tính tiền giỏ hàng ====================
+const plantPriceCache = new Map<string, number>();
+
+export const getPlantPrice = async (plantId: string): Promise<number> => {
+  if (plantPriceCache.has(plantId)) {
+    return plantPriceCache.get(plantId)!;
+  }
+
+  try {
+    const plant = await apiGet<any>(`/api/products/${plantId}`);
+    const price = plant.price;
+    plantPriceCache.set(plantId, price);
+    return price;
+  } catch {
+    return 0;
+  }
+};
+
+export const getCartTotalPrice = async (): Promise<number> => {
+  const items = useCartStore.getState().items;
+  let total = 0;
+  for (const item of items) {
+    const price = await getPlantPrice(item.id);
+    total += price * item.quantity;
+  }
+  return total;
+};

@@ -6,7 +6,6 @@ import productRoutes from "./routes/productRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
-import { seedAll } from "./utils/seed.js";
 
 dotenv.config();
 
@@ -15,15 +14,6 @@ const PORT = process.env.PORT || 5000;
 
 // Connect DB
 await connectDB();
-
-// Optional auto seed
-if (process.env.SEED_ON_START === "true") {
-  try {
-    await seedAll();
-  } catch (e) {
-    console.error("Seed error:", e.message);
-  }
-}
 
 // Middleware
 app.use(cors({
