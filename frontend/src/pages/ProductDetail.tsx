@@ -19,7 +19,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { Link, useParams, Navigate } from "react-router-dom";
-import { apiGet } from "../lib/utils";
+import { apiGet, getImageUrl } from "../lib/utils";
 import { useCartStore } from "../lib/store";
 import ImageWithFallback from "../components/ImageWithFallback";
 
@@ -45,7 +45,6 @@ export default function ProductDetail() {
   const [loading, setLoading] = useState(true);
 
   const addItem = useCartStore((state) => state.addItem);
-  const getTotalItems = useCartStore((state) => state.getTotalItems);
 
   useEffect(() => {
     if (!id) {
@@ -63,12 +62,15 @@ export default function ProductDetail() {
           name: data.name || "Cây không tên",
           price: Number(data.price) || 0,
           description: data.description || "Chưa có mô tả.",
-          image: data.image || "/placeholder-plant.jpg",
-          category: data.category || "Trong nhà",
+          image:
+            data.images && data.images.length > 0
+              ? getImageUrl(data.images[0])
+              : "/placeholder-plant.jpg",
+          category: data.category_name || "Trong nhà",
           careInstructions:
             data.careInstructions ||
             "Đặt nơi có ánh sáng gián tiếp. Tưới khi đất khô 2-3cm.",
-          featured: data.featured === true,
+          featured: data.featured === 1 || data.featured === true,
           inStock: (data.stock ?? 10) > 0,
         };
 
@@ -92,7 +94,6 @@ export default function ProductDetail() {
     setQuantity(1);
   };
 
-  // Loading
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -104,14 +105,12 @@ export default function ProductDetail() {
     );
   }
 
-  // Không tìm thấy
   if (!plant) {
     return <Navigate to="/shop" replace />;
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* DÙNG HEADER CHUNG – ĐẸP NHƯ CẢ TRANG KHÁC */}
       <Header />
 
       <div className="max-w-7xl mx-auto px-4 py-8">
@@ -130,7 +129,7 @@ export default function ProductDetail() {
           </span>
         </div>
 
-        {/* Nút quay lại */}
+        {/* Quay lại */}
         <Link
           to="/shop"
           className="inline-flex items-center gap-2 text-green-600 hover:text-green-700 mb-8 text-lg font-medium"
@@ -139,9 +138,8 @@ export default function ProductDetail() {
           Quay lại cửa hàng
         </Link>
 
-        {/* Layout sản phẩm */}
+        {/* Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
-          {/* Hình ảnh */}
           <div className="relative">
             <div className="overflow-hidden rounded-2xl bg-gray-100 shadow-lg">
               <ImageWithFallback
@@ -157,7 +155,6 @@ export default function ProductDetail() {
             )}
           </div>
 
-          {/* Thông tin */}
           <div className="space-y-8">
             <div>
               <div className="flex items-start justify-between">
@@ -253,7 +250,7 @@ export default function ProductDetail() {
           </div>
         </div>
 
-        {/* Tabs thông tin */}
+        {/* Tabs */}
         <Card className="border-0 shadow-xl">
           <CardContent className="p-8 lg:p-12">
             <Tabs defaultValue="care" className="w-full">

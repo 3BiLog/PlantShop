@@ -1,4 +1,4 @@
-// src/pages/Header.tsx  (chỉ thay phần admin, giữ nguyên toàn bộ code cũ của bạn)
+// src/pages/Header.tsx
 import {
   Leaf,
   Home,
@@ -31,10 +31,9 @@ export default function Header() {
     navigate("/login");
   };
 
-  if (!user) return null;
-
-  const isAdmin = user.role === "admin";
-  const displayName = user.name || user.email?.split("@")[0] || "User";
+  const isLoggedIn = !!user;
+  const isAdmin = user?.role === "admin";
+  const displayName = user?.name || user?.email?.split("@")[0] || "Guest";
   const firstLetter = displayName.charAt(0).toUpperCase();
 
   return (
@@ -61,12 +60,14 @@ export default function Header() {
             >
               <ShoppingBag className="h-5 w-5" /> Shop
             </Link>
-            <Link
-              to="/orders"
-              className="flex items-center gap-2 text-gray-700 hover:text-green-600 transition"
-            >
-              <Package className="h-5 w-5" /> Orders
-            </Link>
+            {isLoggedIn && (
+              <Link
+                to="/orders"
+                className="flex items-center gap-2 text-gray-700 hover:text-green-600 transition"
+              >
+                <Package className="h-5 w-5" /> Orders
+              </Link>
+            )}
             <Link
               to="/cart"
               className="flex items-center gap-2 text-gray-700 hover:text-green-600 transition"
@@ -75,94 +76,116 @@ export default function Header() {
             </Link>
           </div>
 
-          {/* Bên phải – Avatar dropdown thống nhất cho cả user & admin */}
-          <div className="flex items-center space-x-6">
-            <span className="text-gray-700 hidden lg:block">
-              Xin chào,{" "}
-              <strong className="text-green-600">
-                {isAdmin ? "Quản trị viên" : displayName}
-              </strong>
-            </span>
+          {/* Bên phải – Avatar dropdown / Login/Register */}
+          {isLoggedIn ? (
+            <div className="flex items-center space-x-6">
+              <span className="text-gray-700 hidden lg:block">
+                Xin chào,{" "}
+                <strong className="text-green-600">
+                  {isAdmin ? "Quản trị viên" : displayName}
+                </strong>
+              </span>
 
-            {/* Avatar dropdown – dùng chung cho cả admin và user */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="relative h-10 w-10 rounded-full p-0"
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="relative h-10 w-10 rounded-full p-0"
+                  >
+                    <Avatar className="h-10 w-10 ring-2 ring-offset-2 ring-green-500">
+                      <AvatarFallback
+                        className={`font-bold text-white ${
+                          isAdmin ? "bg-red-600" : "bg-green-600"
+                        }`}
+                      >
+                        {isAdmin ? "A" : firstLetter}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent
+                  className="w-60 bg-white shadow-xl border border-gray-200 rounded-2xl p-2"
+                  align="end"
+                  forceMount
                 >
-                  <Avatar className="h-10 w-10 ring-2 ring-offset-2 ring-green-500">
-                    <AvatarFallback
-                      className={`font-bold text-white ${
-                        isAdmin ? "bg-red-600" : "bg-green-600"
-                      }`}
-                    >
-                      {isAdmin ? "A" : firstLetter}
-                    </AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
+                  <DropdownMenuLabel className="font-medium">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-base font-semibold">
+                        {isAdmin ? "Quản trị viên" : displayName}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {user.email}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
 
-              <DropdownMenuContent className="w-60" align="end" forceMount>
-                <DropdownMenuLabel className="font-medium">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-base font-semibold">
-                      {isAdmin ? "Quản trị viên" : displayName}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {user.email}
-                    </p>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
+                  {/* Menu cho Admin */}
+                  {isAdmin && (
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link
+                          to="/admin/dashboard"
+                          className="flex items-center"
+                        >
+                          <Settings className="mr-2 h-4 w-4" />
+                          Quản lý Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/orders" className="flex items-center">
+                          <Package className="mr-2 h-4 w-4" />
+                          Xem đơn hàng
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
 
-                {/* Menu cho Admin */}
-                {isAdmin && (
-                  <>
-                    <DropdownMenuItem asChild>
-                      <Link to="/admin/dashboard" className="flex items-center">
-                        <Settings className="mr-2 h-4 w-4" />
-                        Quản lý Dashboard
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/orders" className="flex items-center">
-                        <Package className="mr-2 h-4 w-4" />
-                        Xem đơn hàng
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
+                  {/* Menu chung User */}
+                  {!isAdmin && (
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link to="/profile">
+                          <User className="mr-2 h-4 w-4" /> Hồ sơ
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/orders">
+                          <Package className="mr-2 h-4 w-4" /> Đơn hàng
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
 
-                {/* Menu chung */}
-                {!isAdmin && (
-                  <>
-                    <DropdownMenuItem asChild>
-                      <Link to="/profile">
-                        <User className="mr-2 h-4 w-4" /> Hồ sơ
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/orders">
-                        <Package className="mr-2 h-4 w-4" /> Đơn hàng
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-
-                {/* Nút Đăng xuất – đỏ đẹp cho cả 2 */}
-                <DropdownMenuItem
-                  onClick={handleLogout}
-                  className="text-red-600 focus:text-red-600 focus:bg-red-50 cursor-pointer font-medium"
-                >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Đăng xuất
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+                  <DropdownMenuItem
+                    onClick={handleLogout}
+                    className="text-red-600 focus:text-red-600 focus:bg-red-50 cursor-pointer font-medium"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Đăng xuất
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ) : (
+            <div className="flex items-center space-x-4">
+              <Link
+                to="/login"
+                className="text-gray-700 hover:text-green-600 font-medium"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                to="/register"
+                className="text-green-600 hover:text-green-700 font-medium"
+              >
+                Đăng ký
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </nav>

@@ -1,4 +1,3 @@
-// backend/controllers/productController.js
 import pool from "../config/db.js"; // MySQL pool – KHÔNG CÒN MONGODB NỮA!!!
 
 // LẤY TẤT CẢ SẢN PHẨM
@@ -41,86 +40,73 @@ export const getProductById = async (req, res) => {
 
 // THÊM SẢN PHẨM MỚI (Admin)
 export const addProduct = async (req, res) => {
-  console.log("=== Add Product called ===");
-  console.log("Body nhận được:", req.body);
-
   try {
-    const {
-      name,
-      price,
-      category_id,
-      description,
-      image,
-      stock = 10,
-      featured = 0,
-    } = req.body;
+    const { name, price, category_id, description, stock, featured } = req.body;
 
-    if (!name || !price || !image) {
-      return res.status(400).json({ message: "Thiếu thông tin bắt buộc" });
+    // Validate các trường bắt buộc
+    if (!name || !price || !category_id) {
+      return res
+        .status(400)
+        .json({ message: "Tên, giá và category_id là bắt buộc!" });
     }
 
+    // Chuyển category_id sang number và kiểm tra
+    const categoryId = Number(category_id);
+    if (!categoryId) {
+      return res.status(400).json({ message: "category_id không hợp lệ!" });
+    }
+
+    // Kiểm tra category tồn tại trong DB
+    const [catRows] = await pool.query(
+      "SELECT id FROM categories WHERE id = ?",
+      [categoryId]
+    );
+    if (catRows.length === 0) {
+      return res
+        .status(400)
+        .json({ message: "category_id không tồn tại trong DB" });
+    }
+
+    // Xử lý hình ảnh upload
+    let images = [];
+    if (req.files && req.files.length > 0) {
+      images = req.files.map((file) => `/uploads/${file.filename}`);
+    }
+
+    // Xử lý featured
+    const featuredFlag = featured === "true" || featured === true ? 1 : 0;
+
+    // Xử lý stock
+    if (stock === undefined || stock === "") {
+      return res.status(400).json({ message: "Stock không được để trống" });
+    }
+    const stockNumber = Number(stock);
+
+    // Insert vào DB
     const [result] = await pool.query(
       `INSERT INTO products 
-       (name, price, category_id, description, image, stock, featured, in_stock) 
+       (name, price, category_id, description, images, stock, featured, in_stock)
        VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
       [
         name,
-        price,
-        category_id || null,
+        Number(price),
+        categoryId,
         description || "",
-        image,
-        stock,
-        featured ? 1 : 0,
+        JSON.stringify(images),
+        stockNumber,
+        featuredFlag,
       ]
     );
 
-    const [newProduct] = await pool.query(
-      "SELECT * FROM products WHERE id = ?",
-      [result.insertId]
-    );
+    // Lấy sản phẩm vừa thêm
+    const [product] = await pool.query(`SELECT * FROM products WHERE id = ?`, [
+      result.insertId,
+    ]);
 
-    console.log("Sản phẩm đã thêm thành công:", newProduct[0]);
-    res.status(201).json(newProduct[0]);
+    res.status(201).json(product[0]);
   } catch (err) {
     console.error("Lỗi addProduct:", err);
-    res.status(500).json({ message: err.message || "Lỗi server" });
-  }
-};
-
-// CẬP NHẬT SẢN PHẨM
-export const updateProduct = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { name, price, category_id, description, image, stock, featured } =
-      req.body;
-
-    const [result] = await pool.query(
-      `UPDATE products SET 
-       name = ?, price = ?, category_id = ?, description = ?, image = ?, stock = ?, featured = ?
-       WHERE id = ?`,
-      [
-        name,
-        price,
-        category_id || null,
-        description || "",
-        image,
-        stock,
-        featured ? 1 : 0,
-        id,
-      ]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: "Không tìm thấy sản phẩm" });
-    }
-
-    const [updated] = await pool.query("SELECT * FROM products WHERE id = ?", [
-      id,
-    ]);
-    res.json(updated[0]);
-  } catch (err) {
-    console.error("Lỗi updateProduct:", err);
-    res.status(500).json({ message: "Lỗi server" });
+    res.status(500).json({ message: "Thêm sản phẩm thất bại!" });
   }
 };
 
@@ -144,78 +130,19 @@ export const deleteProduct = async (req, res) => {
   }
 };
 
-// SEED SẢN PHẨM MẪU
-export const seedProducts = async (req, res) => {
+// Lấy sản phẩm nổi bật
+export const getFeaturedProducts = async (req, res) => {
   try {
-    const [count] = await pool.query("SELECT COUNT(*) as total FROM products");
-    if (count[0].total > 0) {
-      return res.json({
-        message: "Đã có dữ liệu rồi ông ei!",
-        count: count[0].total,
-      });
-    }
-
-    const sampleProducts = [
-      [
-        "Monstera Deliciosa",
-        250000,
-        1,
-        "Cây lá xẻ đẹp, hợp phòng khách",
-        "https://images.unsplash.com/photo-1614597347036-221ab3b0fb70?w=1200",
-        20,
-        1,
-      ],
-      [
-        "Snake Plant",
-        180000,
-        1,
-        "Cây lưỡi hổ lọc không khí cực tốt",
-        "https://images.unsplash.com/photo-1592394704612-08f2e9d8a7f5?w=1200",
-        35,
-        1,
-      ],
-      [
-        "Peace Lily",
-        220000,
-        4,
-        "Hoa loa kèn trắng thanh lịch",
-        "https://images.unsplash.com/photo-1598899134739-24b8e0c6f2c2?w=1200",
-        15,
-        1,
-      ],
-      [
-        "Cây Kim Tiền",
-        280000,
-        1,
-        "Mang lại tài lộc",
-        "https://images.unsplash.com/photo-1593482712818-9d2d9e2f8b5a?w=1200",
-        18,
-        1,
-      ],
-      [
-        "Sen Đá",
-        45000,
-        3,
-        "Dễ thương, dễ sống",
-        "https://images.unsplash.com/photo-1614597396930-cd6760b99f7c?w=1200",
-        50,
-        0,
-      ],
-    ];
-
-    await pool.query(
-      `
-      INSERT INTO products (name, price, category_id, description, image, stock, featured) 
-      VALUES ?
-    `,
-      [sampleProducts]
-    );
-
-    res.json({
-      message: "Seed sản phẩm thành công! Đã thêm 5 cây đẹp lung linh!",
-    });
+    const [rows] = await pool.query(`
+      SELECT p.*, c.name as category_name 
+      FROM products p 
+      LEFT JOIN categories c ON p.category_id = c.id 
+      WHERE p.featured = 1
+      ORDER BY p.created_at DESC
+    `);
+    res.json(rows);
   } catch (err) {
-    console.error("Lỗi seedProducts:", err);
-    res.status(500).json({ message: "Lỗi seed" });
+    console.error("Lỗi getFeaturedProducts:", err);
+    res.status(500).json({ message: "Lỗi server" });
   }
 };

@@ -20,6 +20,7 @@ import {
 import { ShoppingCart, Heart, Star, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiGet } from "../lib/utils";
+import { getImageUrl } from "../lib/utils"; // chắc chắn import
 import { useCartStore } from "../lib/store";
 import ImageWithFallback from "../components/ImageWithFallback";
 
@@ -62,9 +63,12 @@ export default function Shop() {
           name: p.name || "Cây không tên",
           price: Number(p.price) || 0,
           description: p.description || "Cây cảnh đẹp, dễ chăm sóc",
-          image: p.image || "/placeholder-plant.jpg",
-          category: p.category || "Trong nhà",
-          featured: p.featured === true,
+          image:
+            p.images && p.images.length > 0
+              ? getImageUrl(p.images[0]) // <-- phải dùng ở đây
+              : "/placeholder-plant.jpg",
+          category: p.category_name || "Trong nhà",
+          featured: p.featured === 1 || p.featured === true,
           inStock: (p.stock ?? 10) > 0,
         }));
 

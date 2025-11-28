@@ -1,4 +1,3 @@
-// src/pages/admin/Dashboard.tsx
 import { useState, useEffect } from "react";
 import { Button } from "../../components/ui/button";
 import {
@@ -24,23 +23,39 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui/dialog";
 import { toast } from "../../components/ui/use-toast";
-import { Leaf, Edit, Trash2, DollarSign, Package, Users } from "lucide-react";
+import {
+  Leaf,
+  Edit,
+  Trash2,
+  DollarSign,
+  Package,
+  Users,
+  X,
+} from "lucide-react";
 import { Navigate } from "react-router-dom";
 import { useAuthStore } from "../../lib/store";
 import { apiGet, apiPost, apiPut, apiDelete } from "../../lib/utils";
 
-// DÙNG HEADER CHUNG – ĐÃ XÓA HẾT PHẦN NAV CŨ
 import Header from "../Header";
 
 interface Plant {
   _id?: string;
-  id?: string;
+  id?: string | number;
   name: string;
   price: number;
   category: string;
-  image: string;
-  description: string;
+  image?: string;
+  images?: string[];
+  description?: string;
   careInstructions?: string;
   featured?: boolean;
   stock?: number;
@@ -58,20 +73,28 @@ export default function Dashboard() {
   const { user } = useAuthStore();
   const [products, setProducts] = useState<Plant[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
+  const categories = [
+    "Cây nội thất",
+    "Cây phong thủy",
+    "Cây để bàn",
+    "Cây bonsai",
+    "Cây thủy sinh",
+    "Cây ngoài trời",
+    "Cây văn phòng",
+    "Cây lọc không khí",
+  ];
   const [loading, setLoading] = useState(true);
 
-  const [newPlant, setNewPlant] = useState({
+  const [newPlant, setNewPlant] = useState<any>({
     name: "",
     price: "",
     category: "",
     description: "",
     careInstructions: "",
-    image: "",
+    images: [] as File[],
     featured: false,
   });
 
-  // Bảo vệ route admin
   if (!user || user.role !== "admin") {
     return <Navigate to="/login" replace />;
   }
@@ -80,18 +103,20 @@ export default function Dashboard() {
     const fetchAll = async () => {
       try {
         setLoading(true);
-        const [prods, ords, cats] = await Promise.all([
+        const [prods, ords] = await Promise.all([
           apiGet<Plant[]>("/api/products"),
           apiGet<Order[]>("/api/orders"),
-          apiGet<string[]>("/api/products/categories"),
         ]);
-        setProducts(prods);
-        setOrders(ords);
-        setCategories(cats.filter(Boolean));
+        const normalized = (prods || []).map((p: any) => ({
+          ...p,
+          images: p.images || (p.image ? [p.image] : []),
+        }));
+        setProducts(normalized);
+        setOrders(ords || []);
       } catch (err: any) {
         toast({
           title: "Lỗi",
-          description: err.message || "Không thể tải dữ liệu",
+          description: err?.message || "Không thể tải dữ liệu",
           variant: "destructive",
         });
       } finally {
@@ -101,20 +126,30 @@ export default function Dashboard() {
     fetchAll();
   }, []);
 
+  const resetNewPlant = () =>
+    setNewPlant({
+      name: "",
+      price: "",
+      category: "",
+      description: "",
+      careInstructions: "",
+      images: [] as File[],
+      featured: false,
+    });
+
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    const data = {
-      name: newPlant.name.trim(),
-      price: Number(newPlant.price),
-      category: newPlant.category,
-      description: newPlant.description.trim(),
-      careInstructions: newPlant.careInstructions.trim(),
-      image: newPlant.image.trim(),
-      featured: newPlant.featured,
-      stock: 10,
-    };
+    const name = (newPlant.name || "").trim();
+    const price = Number(newPlant.price || 0);
+    const category = newPlant.category;
 
-    if (!data.name || !data.price || !data.category || !data.image) {
+    if (
+      !name ||
+      !price ||
+      !category ||
+      !newPlant.images ||
+      newPlant.images.length === 0
+    ) {
       toast({
         title: "Lỗi",
         description: "Điền đầy đủ các trường bắt buộc!",
@@ -125,25 +160,38 @@ export default function Dashboard() {
 
     try {
       setLoading(true);
-      const created = await apiPost<Plant>("/api/products", data);
-      setProducts((prev) => [...prev, created]);
+
+      const formData = new FormData();
+      formData.append("name", name);
+      formData.append("price", String(price));
+      formData.append("category", category);
+      formData.append("description", newPlant.description || "");
+      formData.append("careInstructions", newPlant.careInstructions || "");
+      formData.append("stock", String(newPlant.stock || 0));
+
+      formData.append("featured", newPlant.featured ? "true" : "false");
+      (newPlant.images as File[]).forEach((f: File) =>
+        formData.append("images", f)
+      );
+
+      const created = await apiPost<any>("/api/products", formData);
+
+      const createdNormalized: Plant = {
+        ...created,
+        images: created.images || (created.image ? [created.image] : []),
+      };
+
+      setProducts((prev) => [...prev, createdNormalized]);
+
       toast({
         title: "Thành công!",
         description: `"${created.name}" đã được thêm vào kho!`,
       });
-      setNewPlant({
-        name: "",
-        price: "",
-        category: "",
-        description: "",
-        careInstructions: "",
-        image: "",
-        featured: false,
-      });
+      resetNewPlant();
     } catch (err: any) {
       toast({
         title: "Lỗi",
-        description: err.message || "Thêm sản phẩm thất bại",
+        description: err?.message || "Thêm sản phẩm thất bại",
         variant: "destructive",
       });
     } finally {
@@ -154,33 +202,95 @@ export default function Dashboard() {
   const ProductItem = ({ plant }: { plant: Plant }) => {
     const [openEdit, setOpenEdit] = useState(false);
     const [openDelete, setOpenDelete] = useState(false);
-    const [editing, setEditing] = useState(plant);
+    const [editingLocal, setEditingLocal] = useState<any>({
+      ...plant,
+      newImages: [] as File[],
+    });
+
+    useEffect(() => {
+      setEditingLocal({ ...plant, newImages: [] });
+    }, [plant]);
 
     const handleUpdate = async (e: React.FormEvent) => {
       e.preventDefault();
       try {
-        const updated = await apiPut<Plant>(
-          `/api/products/${plant._id || plant.id}`,
-          editing
-        );
-        setProducts((prev) =>
-          prev.map((p) =>
-            (p._id || p.id) === (plant._id || plant.id) ? updated : p
-          )
-        );
-        toast({ title: "Cập nhật thành công!", description: updated.name });
+        setLoading(true);
+
+        if (editingLocal.newImages && editingLocal.newImages.length > 0) {
+          const formData = new FormData();
+          formData.append("name", editingLocal.name);
+          formData.append("price", String(editingLocal.price));
+          formData.append("category", editingLocal.category);
+          formData.append("description", editingLocal.description || "");
+          formData.append(
+            "careInstructions",
+            editingLocal.careInstructions || ""
+          );
+          formData.append("featured", editingLocal.featured ? "true" : "false");
+          editingLocal.newImages.forEach((f: File) =>
+            formData.append("images", f)
+          );
+
+          const updated = await apiPut<any>(
+            `/api/products/${plant._id || plant.id}`,
+            formData
+          );
+          const updatedNormalized: Plant = {
+            ...updated,
+            images: updated.images || (updated.image ? [updated.image] : []),
+          };
+          setProducts((prev) =>
+            prev.map((p) =>
+              (p._id || p.id) === (plant._id || plant.id)
+                ? updatedNormalized
+                : p
+            )
+          );
+          toast({ title: "Cập nhật thành công!", description: updated.name });
+        } else {
+          const payload = {
+            name: editingLocal.name,
+            price: Number(editingLocal.price),
+            category: editingLocal.category,
+            description: editingLocal.description,
+            careInstructions: editingLocal.careInstructions,
+            featured: editingLocal.featured,
+            stock: Number(editingLocal.stock || 0), // <-- thêm vào đây
+          };
+
+          const updated = await apiPut<any>(
+            `/api/products/${plant._id || plant.id}`,
+            payload
+          );
+          const updatedNormalized: Plant = {
+            ...updated,
+            images: updated.images || (updated.image ? [updated.image] : []),
+          };
+          setProducts((prev) =>
+            prev.map((p) =>
+              (p._id || p.id) === (plant._id || plant.id)
+                ? updatedNormalized
+                : p
+            )
+          );
+          toast({ title: "Cập nhật thành công!", description: updated.name });
+        }
+
         setOpenEdit(false);
-      } catch {
+      } catch (err: any) {
         toast({
           title: "Lỗi",
-          description: "Cập nhật thất bại",
+          description: err?.message || "Cập nhật thất bại",
           variant: "destructive",
         });
+      } finally {
+        setLoading(false);
       }
     };
 
     const handleDelete = async () => {
       try {
+        setLoading(true);
         await apiDelete(`/api/products/${plant._id || plant.id}`);
         setProducts((prev) =>
           prev.filter((p) => (p._id || p.id) !== (plant._id || plant.id))
@@ -190,168 +300,271 @@ export default function Dashboard() {
           description: `${plant.name} đã bị xoá vĩnh viễn`,
         });
         setOpenDelete(false);
-      } catch {
+      } catch (err: any) {
         toast({
           title: "Lỗi",
-          description: "Xoá thất bại",
+          description: err?.message || "Xoá thất bại",
           variant: "destructive",
         });
+      } finally {
+        setLoading(false);
       }
     };
 
     return (
       <>
         <Card>
-          <CardContent className="p-6 flex items-center justify-between">
-            <div className="flex items-center gap-4">
+          <CardContent className="p-6">
+            <div className="flex gap-4">
               <img
-                src={plant.image}
+                src={
+                  plant.images?.[0]
+                    ? `http://localhost:5000${plant.images[0]}` // chỉ nối host
+                    : plant.image
+                    ? `http://localhost:5000${plant.image}`
+                    : "/placeholder.jpg"
+                }
                 alt={plant.name}
-                className="w-20 h-20 object-cover rounded-lg"
+                className="w-24 h-24 object-cover rounded-lg"
               />
-              <div>
-                <h3 className="font-semibold text-lg">{plant.name}</h3>
-                <p className="text-sm text-gray-600">
-                  {plant.category} • {plant.price.toLocaleString()}đ
-                </p>
-                {plant.featured && (
-                  <Badge className="mt-1 bg-emerald-100 text-emerald-800">
-                    Nổi bật
-                  </Badge>
+
+              <div className="flex-1">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h3 className="font-semibold text-lg">{plant.name}</h3>
+                    {plant.stock !== undefined && plant.stock !== null && (
+                      <p className="text-sm text-gray-600 mt-1">
+                        Số lượng: {plant.stock}
+                      </p>
+                    )}
+
+                    <p className="text-sm text-gray-600">{plant.category}</p>
+                    <p className="text-green-600 font-bold mt-2">
+                      {plant.price.toLocaleString()}đ
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    {plant.featured && (
+                      <Badge variant="default" className="bg-yellow-500">
+                        Nổi bật
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                {plant.description && (
+                  <p className="text-sm text-gray-600 mt-2 line-clamp-2">
+                    {plant.description}
+                  </p>
                 )}
               </div>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setEditing(plant);
-                  setOpenEdit(true);
-                }}
-              >
-                <Edit className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-red-600 hover:text-red-700"
-                onClick={() => setOpenDelete(true)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <div className="flex flex-col gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setOpenEdit(true)}
+                >
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setOpenDelete(true)}
+                  className="text-red-600 hover:text-red-700"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Modal Sửa */}
-        {openEdit && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <Card className="w-full max-w-2xl">
-              <CardHeader>
-                <CardTitle>Chỉnh sửa sản phẩm</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleUpdate} className="space-y-4">
-                  <Input
-                    placeholder="Tên sản phẩm"
-                    value={editing.name}
-                    onChange={(e) =>
-                      setEditing({ ...editing, name: e.target.value })
-                    }
-                  />
-                  <Input
-                    type="number"
-                    placeholder="Giá"
-                    value={editing.price}
-                    onChange={(e) =>
-                      setEditing({ ...editing, price: Number(e.target.value) })
-                    }
-                  />
-                  <Input
-                    placeholder="Danh mục"
-                    value={editing.category}
-                    onChange={(e) =>
-                      setEditing({ ...editing, category: e.target.value })
-                    }
-                  />
-                  <Textarea
-                    placeholder="Mô tả"
-                    value={editing.description}
-                    onChange={(e) =>
-                      setEditing({ ...editing, description: e.target.value })
-                    }
-                  />
-                  <Input
-                    placeholder="Link ảnh"
-                    value={editing.image}
-                    onChange={(e) =>
-                      setEditing({ ...editing, image: e.target.value })
-                    }
-                  />
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={editing.featured}
-                      onChange={(e) =>
-                        setEditing({ ...editing, featured: e.target.checked })
-                      }
-                    />
-                    <label>Nổi bật</label>
-                  </div>
-                  <div className="flex justify-end gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setOpenEdit(false)}
-                    >
-                      Huỷ
-                    </Button>
-                    <Button
-                      type="submit"
-                      className="bg-green-600 hover:bg-green-700"
-                    >
-                      Lưu thay đổi
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+        {/* Dialog Sửa */}
+        <Dialog open={openEdit} onOpenChange={setOpenEdit}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-6 bg-white rounded-2xl shadow-xl">
+            <DialogHeader>
+              <DialogTitle>Sửa sản phẩm</DialogTitle>
+              <DialogDescription>Cập nhật thông tin sản phẩm</DialogDescription>
+            </DialogHeader>
 
-        {/* Modal Xoá */}
-        {openDelete && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <Card className="w-96">
-              <CardHeader>
-                <CardTitle className="text-red-600">Xoá sản phẩm?</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p>
-                  Bạn có chắc chắn muốn xoá <strong>{plant.name}</strong>?
-                </p>
-                <p className="text-sm text-gray-500 mt-2">
-                  Hành động này không thể hoàn tác.
-                </p>
-                <div className="flex justify-end gap-3 mt-6">
-                  <Button
-                    variant="outline"
-                    onClick={() => setOpenDelete(false)}
+            <div className="space-y-4">
+              <div>
+                <Label>Tên *</Label>
+                <Input
+                  value={editingLocal.name}
+                  onChange={(e) =>
+                    setEditingLocal({ ...editingLocal, name: e.target.value })
+                  }
+                  required
+                />
+              </div>
+
+              <div>
+                <Label>Giá *</Label>
+                <Input
+                  type="number"
+                  value={editingLocal.price}
+                  onChange={(e) =>
+                    setEditingLocal({ ...editingLocal, price: e.target.value })
+                  }
+                  required
+                />
+              </div>
+
+              <div>
+                <Label>Số lượng *</Label>
+                <Input
+                  type="number"
+                  value={editingLocal.stock ?? ""} // nếu undefined/null thì để rỗng
+                  onChange={(e) =>
+                    setEditingLocal({
+                      ...editingLocal,
+                      stock:
+                        e.target.value === ""
+                          ? undefined
+                          : Number(e.target.value),
+                    })
+                  }
+                />
+              </div>
+
+              <div>
+                <Label>Danh mục *</Label>
+                <Select
+                  value={editingLocal.category}
+                  onValueChange={(v) =>
+                    setEditingLocal({ ...editingLocal, category: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Chọn danh mục" />
+                  </SelectTrigger>
+                  <SelectContent
+                    position="popper"
+                    sideOffset={5}
+                    className="z-[99999] bg-white/95 backdrop-blur-sm border border-gray-200 rounded-lg shadow-lg"
                   >
-                    Huỷ
-                  </Button>
-                  <Button
-                    className="bg-red-600 hover:bg-red-700"
-                    onClick={handleDelete}
-                  >
-                    Xoá vĩnh viễn
-                  </Button>
+                    {categories.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Mô tả</Label>
+                <Textarea
+                  value={editingLocal.description}
+                  onChange={(e) =>
+                    setEditingLocal({
+                      ...editingLocal,
+                      description: e.target.value,
+                    })
+                  }
+                  rows={3}
+                />
+              </div>
+
+              <div>
+                <Label>Ảnh mới (nếu muốn thay)</Label>
+                <Input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={(e) =>
+                    setEditingLocal({
+                      ...editingLocal,
+                      newImages: [
+                        ...editingLocal.newImages,
+                        ...Array.from(e.target.files || []),
+                      ],
+                    })
+                  }
+                />
+                <div className="mt-2 flex gap-2 flex-wrap">
+                  {(editingLocal.newImages || []).map((f: File, i: number) => (
+                    <div
+                      key={i}
+                      className="w-16 h-16 overflow-hidden rounded relative"
+                    >
+                      <img
+                        src={URL.createObjectURL(f)}
+                        alt={f.name}
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = [...editingLocal.newImages];
+                          updated.splice(i, 1);
+                          setEditingLocal({
+                            ...editingLocal,
+                            newImages: updated,
+                          });
+                        }}
+                        className="absolute top-0 right-0 bg-red-500 text-white rounded-full p-1"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={editingLocal.featured}
+                  onChange={(e) =>
+                    setEditingLocal({
+                      ...editingLocal,
+                      featured: e.target.checked,
+                    })
+                  }
+                />
+                <Label>Nổi bật</Label>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpenEdit(false)}
+              >
+                Huỷ
+              </Button>
+              <Button
+                onClick={(e) => handleUpdate(e)}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                Cập nhật
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Dialog Xoá */}
+        <Dialog open={openDelete} onOpenChange={setOpenDelete}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Xác nhận xoá</DialogTitle>
+              <DialogDescription>
+                Bạn có chắc muốn xoá "{plant.name}"? Hành động này không thể
+                hoàn tác.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpenDelete(false)}>
+                Huỷ
+              </Button>
+              <Button variant="destructive" onClick={handleDelete}>
+                Xoá
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </>
     );
   };
@@ -360,10 +573,8 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* DÙNG HEADER CHUNG – ĐÃ XÓA HẾT PHẦN NAV CŨ */}
       <Header />
 
-      {/* Nội dung Dashboard */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
@@ -414,7 +625,7 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Tabs Sản phẩm & Đơn hàng */}
+        {/* Tabs */}
         <Tabs defaultValue="products" className="space-y-6">
           <TabsList>
             <TabsTrigger value="products">Sản phẩm</TabsTrigger>
@@ -429,7 +640,7 @@ export default function Dashboard() {
                   <CardTitle>Thêm sản phẩm mới</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <form onSubmit={handleAddProduct} className="space-y-4">
+                  <div className="space-y-4">
                     <div>
                       <Label>Tên *</Label>
                       <Input
@@ -437,7 +648,6 @@ export default function Dashboard() {
                         onChange={(e) =>
                           setNewPlant({ ...newPlant, name: e.target.value })
                         }
-                        required
                       />
                     </div>
                     <div>
@@ -446,11 +656,27 @@ export default function Dashboard() {
                         type="number"
                         value={newPlant.price}
                         onChange={(e) =>
-                          setNewPlant({ ...newPlant, price: e.target.value })
+                          setNewPlant({
+                            ...newPlant,
+                            price: Number(e.target.value),
+                          })
                         }
-                        required
                       />
                     </div>
+                    <div>
+                      <Label>Số lượng *</Label>
+                      <Input
+                        type="number"
+                        value={newPlant.stock || ""}
+                        onChange={(e) =>
+                          setNewPlant({
+                            ...newPlant,
+                            stock: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </div>
+
                     <div>
                       <Label>Danh mục *</Label>
                       <Select
@@ -462,7 +688,11 @@ export default function Dashboard() {
                         <SelectTrigger>
                           <SelectValue placeholder="Chọn danh mục" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                          position="popper"
+                          sideOffset={5}
+                          className="z-[99999] bg-white/95 backdrop-blur-sm border border-gray-200 rounded-lg shadow-lg"
+                        >
                           {categories.map((c) => (
                             <SelectItem key={c} value={c}>
                               {c}
@@ -483,15 +713,52 @@ export default function Dashboard() {
                         }
                       />
                     </div>
+
                     <div>
-                      <Label>Ảnh URL</Label>
+                      <Label>Ảnh (chọn nhiều) *</Label>
                       <Input
-                        value={newPlant.image}
+                        type="file"
+                        multiple
+                        accept="image/*"
                         onChange={(e) =>
-                          setNewPlant({ ...newPlant, image: e.target.value })
+                          setNewPlant({
+                            ...newPlant,
+                            images: [
+                              ...newPlant.images,
+                              ...Array.from(e.target.files || []),
+                            ],
+                          })
                         }
                       />
+                      <div className="mt-2 flex gap-2 flex-wrap">
+                        {(newPlant.images || [])
+                          .slice(0, 6)
+                          .map((f: File, i: number) => (
+                            <div
+                              key={i}
+                              className="w-16 h-16 overflow-hidden rounded relative"
+                            >
+                              <img
+                                src={URL.createObjectURL(f)}
+                                alt={f.name}
+                                className="w-full h-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updated = [...newPlant.images];
+                                  updated.splice(i, 1);
+                                  setNewPlant({ ...newPlant, images: updated });
+                                }}
+                                className="absolute top-0 right-0 bg-red-500 text-white rounded-full p-1"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ))}
+                      </div>
                     </div>
+
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -506,13 +773,13 @@ export default function Dashboard() {
                       <Label>Nổi bật</Label>
                     </div>
                     <Button
-                      type="submit"
+                      onClick={(e) => handleAddProduct(e)}
                       className="w-full bg-green-600 hover:bg-green-700"
                       disabled={loading}
                     >
                       {loading ? "Đang thêm..." : "Thêm sản phẩm"}
                     </Button>
-                  </form>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -524,7 +791,10 @@ export default function Dashboard() {
                   <p className="text-center py-8">Chưa có sản phẩm nào</p>
                 ) : (
                   products.map((plant) => (
-                    <ProductItem key={plant._id || plant.id} plant={plant} />
+                    <ProductItem
+                      key={(plant._id || plant.id) as any}
+                      plant={plant}
+                    />
                   ))
                 )}
               </div>

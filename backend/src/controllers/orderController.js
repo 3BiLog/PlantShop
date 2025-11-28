@@ -4,7 +4,7 @@ import pool from "../config/db.js"; // MySQL pool – KHÔNG CÒN MONGODB!!!
 // ĐẶT ĐƠN HÀNG
 export const placeOrder = async (req, res) => {
   try {
-    const userId = req.user.userId; // từ middleware auth
+    const userId = req.user.id;
     const { items, shippingAddress, paymentMethod = "COD" } = req.body;
 
     if (!items || items.length === 0) {
@@ -79,15 +79,39 @@ export const placeOrder = async (req, res) => {
     res.status(500).json({ message: "Đặt hàng thất bại!" });
   }
 };
-
+export const getAllOrders = async (req, res) => {
+  try {
+    const [orders] = await pool.query(`
+      SELECT o.*, u.name as user_name 
+      FROM orders o 
+      LEFT JOIN users u ON o.user_id = u.id 
+      ORDER BY o.created_at DESC
+    `);
+    res.json(orders);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Lỗi server" });
+  }
+};
 // LẤY DANH SÁCH ĐƠN HÀNG CỦA USER
 export const listMyOrders = async (req, res) => {
   try {
-    const userId = req.user.userId;
-
+    const userId = req.user.id;
     const [orders] = await pool.query(
-      `SELECT o.id, o.total_price, o.status, o.created_at, o.payment_method,
-              GROUP_CONCAT(p.name SEPARATOR ', ') as product_names
+      `SELECT 
+         o.id AS order_id,
+         o.total_price,
+         o.status,
+         o.created_at,
+         JSON_ARRAYAGG(
+           JSON_OBJECT(
+             'productId', p.id,
+             'name', p.name,
+             'price', oi.price,
+             'quantity', oi.quantity,
+             'image', JSON_UNQUOTE(JSON_EXTRACT(p.images, '$[0]'))
+           )
+         ) AS items
        FROM orders o
        LEFT JOIN order_items oi ON o.id = oi.order_id
        LEFT JOIN products p ON oi.product_id = p.id

@@ -1,15 +1,14 @@
-// src/store.ts ← PHIÊN BẢN THẦN THÁNH – ĐÃ FIX HOÀN TOÀN, CHUẨN 100% VỚI BACKEND!!!
-
+// src/store.ts
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { apiPost, apiGet } from "./api";
+import { apiPost } from "./api";
 
-// CẬP NHẬT USER INTERFACE – BẮT BUỘC CÓ role!!!
+// ==================== USER ====================
 export interface User {
   id: number | string;
   email: string;
   name: string;
-  role: "admin" | "customer"; // CHUẨN NHẤT – DÙNG CÁI NÀY!!!
+  role: "admin" | "customer";
   token?: string;
 }
 
@@ -22,6 +21,7 @@ interface AuthState {
   getToken: () => string | null;
 }
 
+// ==================== CART ====================
 interface CartItem {
   id: string;
   quantity: number;
@@ -47,24 +47,21 @@ export const useAuthStore = create<AuthState>()(
         try {
           const res = await apiPost<{ token: string; user: any }>(
             "/api/auth/login",
-            {
-              email,
-              password,
-            }
+            { email, password }
           );
 
-          // ĐẢM BẢO LUÔN CÓ role – backend trả về role rồi thì dùng, không thì fallback
           const mappedUser: User = {
             id: res.user.id || res.user._id,
             email: res.user.email,
             name: res.user.name || email.split("@")[0],
-            role: res.user.role === "admin" ? "admin" : "customer", // QUAN TRỌNG NHẤT!!!
+            role: res.user.role === "admin" ? "admin" : "customer",
           };
 
           set({ user: mappedUser, token: res.token });
+          console.log("✅ Login thành công, token:", res.token);
           return true;
         } catch (err: any) {
-          console.error("Login thất bại:", err);
+          console.error("❌ Login thất bại:", err);
           alert(err.message || "Sai email hoặc mật khẩu!");
           return false;
         }
@@ -73,6 +70,7 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         set({ user: null, token: null });
         localStorage.removeItem("plantshop-auth");
+        console.log("🔒 Logged out, token cleared");
       },
 
       register: async (email: string, password: string, name: string) => {
@@ -139,16 +137,36 @@ export const useCartStore = create<CartState>()(
   )
 );
 
-// ==================== Helper tính tiền giỏ hàng ====================
+// ==================== HELPER ====================
 const plantPriceCache = new Map<string, number>();
 
-export const getPlantPrice = async (plantId: string): Promise<number> => {
-  if (plantPriceCache.has(plantId)) {
-    return plantPriceCache.get(plantId)!;
+// ==================== API GET WITH TOKEN ====================
+export const apiGetWithToken = async <T>(url: string): Promise<T> => {
+  const token = useAuthStore.getState().token;
+  console.log("🔗 Fetching URL:", url);
+  console.log("🛡️ Authorization token:", token);
+
+  const res = await fetch(`http://localhost:5000${url}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    console.error("❌ Fetch error:", res.status, text);
+    throw new Error(`${res.status} ${res.statusText}`);
   }
 
+  return await res.json();
+};
+
+// ==================== Cart Price Helper ====================
+export const getPlantPrice = async (plantId: string): Promise<number> => {
+  if (plantPriceCache.has(plantId)) return plantPriceCache.get(plantId)!;
   try {
-    const plant = await apiGet<any>(`/api/products/${plantId}`);
+    const plant = await apiGetWithToken<any>(`/api/products/${plantId}`);
     const price = plant.price;
     plantPriceCache.set(plantId, price);
     return price;

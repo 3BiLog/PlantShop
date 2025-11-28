@@ -43,11 +43,10 @@ export default function Orders() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token) return;
+    if (!user || !token) return;
 
     const loadOrders = async () => {
       setLoading(true);
-      setError(null);
       try {
         const data = await apiGet<Order[]>("/api/orders/mine");
         setOrders(data || []);
@@ -59,7 +58,7 @@ export default function Orders() {
     };
 
     loadOrders();
-  }, [token]);
+  }, [user, token]); // theo dõi cả user và token
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
