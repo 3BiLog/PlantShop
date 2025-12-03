@@ -1,16 +1,14 @@
-import mongoose from "mongoose";
-import dotenv from "dotenv";
+// src/config/db.js
+import mysql from "mysql2/promise";
 
-dotenv.config();
+const pool = mysql.createPool({
+  host: "127.0.0.1",
+  port: 3307, // ← DÒNG QUAN TRỌNG NHẤT – THÊM VÀO!!!
+  user: "root",
+  password: "123456", // Laragon mặc định root không có mật khẩu
+  database: "plantshop", // tên DB ông vừa tạo trong Laragon
+});
 
-const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGO_URI);
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-  } catch (error) {
-    console.error(`❌ MongoDB connection error: ${error.message}`);
-    process.exit(1);
-  }
-};
+console.log("Đang kết nối MySQL tại 127.0.0.1:3307 (Laragon) ...");
 
-export default connectDB;
+export default pool;

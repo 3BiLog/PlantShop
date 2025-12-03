@@ -1,0 +1,11 @@
+[33m4189583[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32m3-12[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;31morigin/3-12[m[33m, [m[1;31morigin/28/11[m[33m, [m[1;32mmain[m[33m, [m[1;32mbackup-26-12[m[33m)[m HEAD@{2025-12-03 16:37:38 +0700}: checkout: moving from 28-11 to 3-12
+[33m4faa9b8[m[33m ([m[1;32m28-11[m[33m)[m HEAD@{2025-12-03 16:37:17 +0700}: commit: Temp commit before switching to branch 3-12
+[33ma860b7a[m[33m ([m[1;31morigin/28-11[m[33m)[m HEAD@{2025-11-28 07:19:53 +0700}: commit: Update on 28/11
+[33m0246b00[m[33m ([m[1;31morigin/26/12[m[33m, [m[1;32m26/12[m[33m)[m HEAD@{2025-11-28 07:18:57 +0700}: checkout: moving from 26/12 to 28-11
+[33m0246b00[m[33m ([m[1;31morigin/26/12[m[33m, [m[1;32m26/12[m[33m)[m HEAD@{2025-11-26 00:16:24 +0700}: checkout: moving from backup-26-12 to 26/12
+[33m4189583[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32m3-12[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;31morigin/3-12[m[33m, [m[1;31morigin/28/11[m[33m, [m[1;32mmain[m[33m, [m[1;32mbackup-26-12[m[33m)[m HEAD@{2025-11-26 00:16:04 +0700}: checkout: moving from 26/12 to backup-26-12
+[33m0246b00[m[33m ([m[1;31morigin/26/12[m[33m, [m[1;32m26/12[m[33m)[m HEAD@{2025-11-26 00:14:55 +0700}: commit: Update backend + frontend code 26/12
+[33m9d3babd[m[33m ([m[1;31morigin/25/12[m[33m, [m[1;32mPlantShopk2[m[33m)[m HEAD@{2025-11-26 00:14:34 +0700}: checkout: moving from PlantShopk2 to 26/12
+[33m9d3babd[m[33m ([m[1;31morigin/25/12[m[33m, [m[1;32mPlantShopk2[m[33m)[m HEAD@{2025-11-25 22:19:20 +0700}: commit: Update code 25/12
+[33md5afc3b[m[33m ([m[1;31morigin/PlantShopk2[m[33m)[m HEAD@{2025-11-16 23:00:01 +0700}: checkout: moving from main to PlantShopk2
+[33m4189583[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32m3-12[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;31morigin/3-12[m[33m, [m[1;31morigin/28/11[m[33m, [m[1;32mmain[m[33m, [m[1;32mbackup-26-12[m[33m)[m HEAD@{2025-11-16 22:56:42 +0700}: clone: from https://github.com/3BiLog/PlantShop.git

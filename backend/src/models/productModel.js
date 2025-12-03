@@ -1,14 +1,14 @@
-import mongoose from "mongoose";
-
-const productSchema = new mongoose.Schema({
-  name: String,
-  description: String,
-  price: Number,
-  category: String,
-  image: String,
-  stock: Number,
-  createdAt: { type: Date, default: Date.now }
-});
+const productSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    description: String,
+    price: { type: Number, required: true },
+    category: String,
+    image: String,
+    stock: { type: Number, default: 0 },
+  },
+  { timestamps: true } // tạo createdAt và updatedAt tự động
+);
 
 const Product = mongoose.model("Product", productSchema);
 export default Product;
