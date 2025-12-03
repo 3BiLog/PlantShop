@@ -19,11 +19,9 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { Link, useParams, Navigate } from "react-router-dom";
-import { apiGet, getImageUrl } from "../lib/utils";
-import { useCartStore } from "../lib/store";
+import { apiGet, apiPost, getImageUrl } from "../lib/utils";
+import { useAuthStore, useCartStore } from "../lib/store";
 import ImageWithFallback from "../components/ImageWithFallback";
-
-// DÙNG HEADER CHUNG – ĐÃ XÓA HẾT NAV CŨ
 import Header from "./Header";
 
 interface Plant {
@@ -37,6 +35,7 @@ interface Plant {
   featured: boolean;
   inStock: boolean;
 }
+
 const categoriesList = [
   { id: 1, name: "Cây nội thất" },
   { id: 2, name: "Cây phong thủy" },
@@ -55,6 +54,7 @@ export default function ProductDetail() {
   const [loading, setLoading] = useState(true);
 
   const addItem = useCartStore((state) => state.addItem);
+  const { token } = useAuthStore();
 
   useEffect(() => {
     if (!id) {
@@ -98,12 +98,54 @@ export default function ProductDetail() {
     loadProduct();
   }, [id]);
 
-  const handleAddToCart = () => {
+  // ✅ SỬA HÀM THÊM VÀO GIỎ HÀNG
+  const handleAddToCart = async () => {
     if (!plant) return;
-    for (let i = 0; i < quantity; i++) {
-      addItem(plant.id);
+
+    // Nếu chưa đăng nhập → chỉ lưu local
+    if (!token) {
+      addItem(
+        {
+          id: plant.id,
+          name: plant.name,
+          price: plant.price,
+          image: plant.image,
+        },
+        quantity
+      );
+      alert(
+        `Đã thêm ${quantity} cây vào giỏ hàng! (Lưu tạm thời - hãy đăng nhập để lưu vĩnh viễn)`
+      );
+      setQuantity(1);
+      return;
     }
-    setQuantity(1);
+
+    // Nếu đã đăng nhập → gọi API
+    try {
+      await apiPost("/api/cart", {
+        product_id: plant.id,
+        quantity: quantity,
+      });
+
+      // Sau đó update local store
+      addItem(
+        {
+          id: plant.id,
+          name: plant.name,
+          price: plant.price,
+          image: plant.image,
+        },
+        quantity
+      );
+
+      alert(`✅ Đã thêm ${quantity} cây vào giỏ hàng thành công!`);
+      setQuantity(1);
+    } catch (error: any) {
+      console.error("Lỗi thêm vào giỏ:", error);
+      alert(
+        error?.message || "❌ Thêm vào giỏ hàng thất bại, vui lòng thử lại"
+      );
+    }
   };
 
   if (loading) {

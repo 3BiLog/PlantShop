@@ -1,9 +1,8 @@
-// src/store.ts
+// src/lib/store.ts
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { apiPost } from "./api";
 
-// ==================== USER ====================
+// ==================== TYPES ====================
 export interface User {
   id: number | string;
   email: string;
@@ -12,6 +11,15 @@ export interface User {
   token?: string;
 }
 
+interface CartItem {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  quantity: number;
+}
+
+// ==================== AUTH STORE ====================
 interface AuthState {
   user: User | null;
   token: string | null;
@@ -21,22 +29,6 @@ interface AuthState {
   getToken: () => string | null;
 }
 
-// ==================== CART ====================
-interface CartItem {
-  id: string;
-  quantity: number;
-}
-
-interface CartState {
-  items: CartItem[];
-  addItem: (plantId: string) => void;
-  removeItem: (plantId: string) => void;
-  updateQuantity: (plantId: string, quantity: number) => void;
-  clearCart: () => void;
-  getTotalItems: () => number;
-}
-
-// ==================== AUTH STORE ====================
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -45,6 +37,7 @@ export const useAuthStore = create<AuthState>()(
 
       login: async (email: string, password: string) => {
         try {
+          const { apiPost } = await import("./utils");
           const res = await apiPost<{ token: string; user: any }>(
             "/api/auth/login",
             { email, password }
@@ -58,10 +51,9 @@ export const useAuthStore = create<AuthState>()(
           };
 
           set({ user: mappedUser, token: res.token });
-          console.log("✅ Login thành công, token:", res.token);
           return true;
         } catch (err: any) {
-          console.error("❌ Login thất bại:", err);
+          console.error("❌ Login failed:", err);
           alert(err.message || "Sai email hoặc mật khẩu!");
           return false;
         }
@@ -70,11 +62,11 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         set({ user: null, token: null });
         localStorage.removeItem("plantshop-auth");
-        console.log("🔒 Logged out, token cleared");
       },
 
       register: async (email: string, password: string, name: string) => {
         try {
+          const { apiPost } = await import("./utils");
           await apiPost("/api/auth/register", { email, password, name });
           return await get().login(email, password);
         } catch (err: any) {
@@ -93,94 +85,64 @@ export const useAuthStore = create<AuthState>()(
 );
 
 // ==================== CART STORE ====================
-export const useCartStore = create<CartState>()(
-  persist(
-    (set, get) => ({
-      items: [],
+interface CartStore {
+  items: CartItem[];
+  addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
+  updateQuantity: (id: string, quantity: number) => void;
+  removeItem: (id: string) => void;
+  clearCart: () => void;
+  getTotalItems: () => number;
+  getTotalPrice: () => number;
+  setItems: (items: CartItem[]) => void;
+}
 
-      addItem: (plantId: string) => {
-        set((state) => {
-          const existing = state.items.find((i) => i.id === plantId);
-          if (existing) {
-            return {
-              items: state.items.map((i) =>
-                i.id === plantId ? { ...i, quantity: i.quantity + 1 } : i
-              ),
-            };
-          }
-          return { items: [...state.items, { id: plantId, quantity: 1 }] };
-        });
-      },
+// ✅ Cart KHÔNG dùng localStorage (sync từ server)
+export const useCartStore = create<CartStore>()((set, get) => ({
+  items: [],
 
-      removeItem: (plantId: string) =>
-        set((state) => ({
-          items: state.items.filter((i) => i.id !== plantId),
-        })),
-
-      updateQuantity: (plantId: string, quantity: number) => {
-        if (quantity <= 0) return get().removeItem(plantId);
-        set((state) => ({
+  addItem: (item, quantity = 1) => {
+    set((state) => {
+      const existing = state.items.find((i) => i.id === item.id);
+      if (existing) {
+        return {
           items: state.items.map((i) =>
-            i.id === plantId ? { ...i, quantity } : i
+            i.id === item.id ? { ...i, quantity: i.quantity + quantity } : i
           ),
-        }));
-      },
+        };
+      }
+      return {
+        items: [...state.items, { ...item, quantity }],
+      };
+    });
+  },
 
-      clearCart: () => set({ items: [] }),
+  updateQuantity: (id, quantity) => {
+    set((state) => ({
+      items:
+        quantity <= 0
+          ? state.items.filter((i) => i.id !== id)
+          : state.items.map((i) => (i.id === id ? { ...i, quantity } : i)),
+    }));
+  },
 
-      getTotalItems: () =>
-        get().items.reduce((sum, item) => sum + item.quantity, 0),
-    }),
-    {
-      name: "plantshop-cart",
-    }
-  )
-);
+  removeItem: (id) => {
+    set((state) => ({
+      items: state.items.filter((i) => i.id !== id),
+    }));
+  },
 
-// ==================== HELPER ====================
-const plantPriceCache = new Map<string, number>();
+  clearCart: () => set({ items: [] }),
 
-// ==================== API GET WITH TOKEN ====================
-export const apiGetWithToken = async <T>(url: string): Promise<T> => {
-  const token = useAuthStore.getState().token;
-  console.log("🔗 Fetching URL:", url);
-  console.log("🛡️ Authorization token:", token);
+  getTotalItems: () => {
+    return get().items.reduce((sum, item) => sum + item.quantity, 0);
+  },
 
-  const res = await fetch(`http://localhost:5000${url}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
+  getTotalPrice: () => {
+    return get().items.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    );
+  },
 
-  if (!res.ok) {
-    const text = await res.text();
-    console.error("❌ Fetch error:", res.status, text);
-    throw new Error(`${res.status} ${res.statusText}`);
-  }
-
-  return await res.json();
-};
-
-// ==================== Cart Price Helper ====================
-export const getPlantPrice = async (plantId: string): Promise<number> => {
-  if (plantPriceCache.has(plantId)) return plantPriceCache.get(plantId)!;
-  try {
-    const plant = await apiGetWithToken<any>(`/api/products/${plantId}`);
-    const price = plant.price;
-    plantPriceCache.set(plantId, price);
-    return price;
-  } catch {
-    return 0;
-  }
-};
-
-export const getCartTotalPrice = async (): Promise<number> => {
-  const items = useCartStore.getState().items;
-  let total = 0;
-  for (const item of items) {
-    const price = await getPlantPrice(item.id);
-    total += price * item.quantity;
-  }
-  return total;
-};
+  setItems: (items) => set({ items }),
+}));

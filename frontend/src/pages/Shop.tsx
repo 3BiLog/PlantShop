@@ -19,8 +19,8 @@ import {
 } from "../components/ui/select";
 import { ShoppingCart, Heart, Star, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { apiGet, getImageUrl } from "../lib/utils";
-import { useCartStore } from "../lib/cartStore";
+import { apiGet, apiPost, getImageUrl } from "../lib/utils";
+import { useAuthStore, useCartStore } from "../lib/store";
 import ImageWithFallback from "../components/ImageWithFallback";
 import Header from "./Header";
 
@@ -56,8 +56,8 @@ export default function Shop() {
   const [products, setProducts] = useState<Plant[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const addItem = useCartStore((state) => state.addItem);
-  const getTotalItems = useCartStore((state) => state.getTotalItems);
+  const { addItem, removeItem } = useCartStore();
+  const { token } = useAuthStore();
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -124,6 +124,46 @@ export default function Shop() {
   const categories = useMemo(() => {
     return ["All", ...Array.from(new Set(products.map((p) => p.category)))];
   }, [products]);
+
+  // src/pages/Shop.tsx
+
+  // HÀM THÊM VÀO GIỎ HÀNG - FIX ĐỒNG BỘ
+  const handleAddToCart = async (plant: Plant) => {
+    // ✅ Bước 1: Thêm vào local store trước (để UI phản hồi ngay)
+    addItem({
+      id: plant.id,
+      name: plant.name,
+      price: plant.price,
+      image: plant.image,
+    });
+
+    // Nếu chưa đăng nhập → chỉ lưu local
+    if (!token) {
+      alert(
+        "Đã thêm vào giỏ hàng! (Lưu tạm thời - hãy đăng nhập để lưu vĩnh viễn)"
+      );
+      return;
+    }
+
+    // ✅ Bước 2: Nếu đã đăng nhập → gọi API để lưu lên server
+    try {
+      await apiPost("/api/cart", {
+        product_id: plant.id,
+        quantity: 1,
+      });
+
+      alert("✅ Đã thêm vào giỏ hàng thành công!");
+    } catch (error: any) {
+      console.error("Lỗi thêm vào giỏ:", error);
+
+      // ❌ NẾU GỌI API THẤT BẠI → XÓA KHỎI LOCAL STORE
+      removeItem(plant.id); // <-- QUAN TRỌNG: Phải import removeItem từ useCartStore
+
+      alert(
+        error?.message || "❌ Thêm vào giỏ hàng thất bại, vui lòng thử lại"
+      );
+    }
+  };
 
   const totalResults = filteredAndSortedPlants.length;
 
@@ -276,14 +316,7 @@ export default function Shop() {
                     </Button>
                   </Link>
                   <Button
-                    onClick={() =>
-                      addItem({
-                        id: plant.id,
-                        name: plant.name,
-                        price: plant.price,
-                        image: plant.image,
-                      })
-                    }
+                    onClick={() => handleAddToCart(plant)}
                     disabled={!plant.inStock}
                     size="icon"
                     className="h-12 w-12 bg-green-600 hover:bg-green-700 disabled:opacity-50"
