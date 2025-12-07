@@ -1,0 +1,279 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Enhanced plant shop color system - warm botanical theme */
+    --background: 44 33% 99%;
+    --foreground: 0 0% 10%;
+
+    --card: 44 33% 98%;
+    --card-foreground: 0 0% 10%;
+
+    --popover: 44 33% 98%;
+    --popover-foreground: 0 0% 10%;
+
+    --primary: 134 41% 25%;
+    --primary-foreground: 44 33% 99%;
+
+    --secondary: 25 25% 95%;
+    --secondary-foreground: 0 0% 10%;
+
+    --muted: 25 25% 96%;
+    --muted-foreground: 0 0% 42%;
+
+    --accent: 18 45% 75%;
+    --accent-foreground: 0 0% 10%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 25 25% 90%;
+    --input: 25 25% 94%;
+    --ring: 134 41% 25%;
+
+    --success: 134 28% 40%;
+    --success-foreground: 44 33% 99%;
+
+    --radius: 1rem;
+
+    --sidebar-background: 44 33% 99%;
+    --sidebar-foreground: 0 0% 10%;
+    --sidebar-primary: 134 41% 25%;
+    --sidebar-primary-foreground: 44 33% 99%;
+    --sidebar-accent: 25 25% 95%;
+    --sidebar-accent-foreground: 0 0% 10%;
+    --sidebar-border: 25 25% 90%;
+    --sidebar-ring: 134 41% 25%;
+  }
+
+  .dark {
+    --background: 134 41% 8%;
+    --foreground: 44 33% 95%;
+    --card: 134 41% 12%;
+    --card-foreground: 44 33% 95%;
+    --popover: 134 41% 12%;
+    --popover-foreground: 44 33% 95%;
+    --primary: 134 41% 35%;
+    --primary-foreground: 134 41% 8%;
+    --secondary: 134 41% 16%;
+    --secondary-foreground: 44 33% 95%;
+    --muted: 134 41% 18%;
+    --muted-foreground: 0 0% 65%;
+    --accent: 18 45% 65%;
+    --accent-foreground: 134 41% 8%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 134 41% 18%;
+    --input: 134 41% 16%;
+    --ring: 134 41% 35%;
+    --success: 134 28% 50%;
+    --success-foreground: 134 41% 8%;
+    --sidebar-background: 134 41% 8%;
+    --sidebar-foreground: 44 33% 95%;
+    --sidebar-primary: 134 41% 35%;
+    --sidebar-primary-foreground: 134 41% 8%;
+    --sidebar-accent: 134 41% 16%;
+    --sidebar-accent-foreground: 44 33% 95%;
+    --sidebar-border: 134 41% 18%;
+    --sidebar-ring: 134 41% 35%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-[hsl(var(--border))];
+  }
+
+  body {
+    @apply bg-[hsl(var(--background))] text-[hsl(var(--foreground))] font-sans antialiased;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* Enhanced animations and smooth transitions */
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slideInDown {
+    from {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: -200px 0;
+    }
+    100% {
+      background-position: calc(200px + 100%) 0;
+    }
+  }
+
+  @keyframes pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
+  }
+
+  @keyframes bounce-gentle {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  .animate-fade-in-up {
+    animation: fadeInUp 0.6s ease-out;
+  }
+
+  .animate-slide-in-down {
+    animation: slideInDown 0.4s ease-out;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn 0.3s ease-out;
+  }
+
+  .animate-shimmer {
+    animation: shimmer 2s infinite linear;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    background-size: 200px 100%;
+  }
+
+  .animate-pulse-gentle {
+    animation: pulse 2s infinite;
+  }
+
+  .animate-bounce-gentle {
+    animation: bounce-gentle 2s infinite;
+  }
+
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--muted));
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary));
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.8);
+  }
+
+  /* Enhanced focus states */
+  .focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))] focus:ring-offset-2 focus:ring-offset-[hsl(var(--background))];
+  }
+
+  /* Glass morphism effect */
+  .glass {
+    backdrop-filter: blur(12px);
+    background: hsl(var(--background) / 0.8);
+    border: 1px solid hsl(var(--border) / 0.5);
+  }
+
+  /* Gradient backgrounds */
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8));
+  }
+
+  .gradient-secondary {
+    background: linear-gradient(135deg, hsl(var(--secondary)), hsl(var(--muted)));
+  }
+
+  .gradient-accent {
+    background: linear-gradient(135deg, hsl(var(--accent)), hsl(var(--accent) / 0.7));
+  }
+
+  /* Text gradients */
+  .text-gradient {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Card hover effects */
+  .card-hover {
+    @apply transition-all duration-300 ease-out hover:shadow-2xl hover:-translate-y-2;
+  }
+
+  .card-hover-gentle {
+    @apply transition-all duration-200 ease-out hover:shadow-lg hover:-translate-y-1;
+  }
+
+  /* Button enhancements */
+  .btn-primary {
+    @apply bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] hover:bg-[hsl(var(--primary)/0.9)] transition-all duration-200 shadow-md hover:shadow-lg;
+  }
+
+  .btn-secondary {
+    @apply bg-[hsl(var(--secondary))] text-[hsl(var(--secondary-foreground))] hover:bg-[hsl(var(--secondary)/0.8)] transition-all duration-200;
+  }
+
+  /* Loading states */
+  .loading-skeleton {
+    @apply animate-pulse bg-gradient-to-r from-[hsl(var(--muted))] via-[hsl(var(--muted)/0.5)] to-[hsl(var(--muted))];
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  /* Image fade in */
+  .image-fade-in {
+    @apply opacity-0 transition-opacity duration-500;
+  }
+
+  .image-fade-in.loaded {
+    @apply opacity-100;
+  }
+}
+
+/* Responsive typography */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
