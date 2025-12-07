@@ -15,6 +15,7 @@ import Dashboard from "./pages/admin/Dashboard.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import ErrorBoundary from "./components/ErrorBoundary.tsx";
 import { useAuthStore } from "./lib/store";
+import PaymentResult from "./pages/PaymentResult";
 
 const queryClient = new QueryClient();
 
@@ -77,7 +78,8 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
-            
+            {/* Thêm routes */}
+<Route path="/payment/result" element={<PaymentResult />} />
             {/* Admin Routes */}
             <Route
               path="/admin/dashboard"

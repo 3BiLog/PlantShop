@@ -1,3 +1,5 @@
+// frontend/src/pages/Auth.tsx - FIXED VERSION
+
 import { useState } from "react";
 import { Button } from "../components/ui/button.tsx";
 import {
@@ -26,13 +28,18 @@ export default function Auth() {
   const location = useLocation();
   const { login, register } = useAuthStore();
 
-  const [loginData, setLoginData] = useState({ email: "", password: "" });
+  const [loginData, setLoginData] = useState({ 
+    email: "", 
+    password: "" 
+  });
+  
   const [registerData, setRegisterData] = useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
   });
+  
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -45,16 +52,28 @@ export default function Auth() {
     setLoading(true);
 
     try {
+      console.log("🔐 Login attempt:", loginData.email);
+      
       const success = await login(loginData.email, loginData.password);
+      
       if (success) {
-        navigate("/");
+        const user = useAuthStore.getState().user;
+        console.log("✅ Login successful, redirecting...", user);
+        
+        // Redirect based on role
+        if (user?.role === 'admin' || user?.isAdmin) {
+          navigate("/admin/dashboard");
+        } else {
+          navigate("/");
+        }
       } else {
         setError(
-          "Invalid email or password. Default accounts: admin@plantshop.com/admin or user@example.com/user"
+          "Email hoặc mật khẩu không đúng. Vui lòng kiểm tra lại."
         );
       }
-    } catch (err) {
-      setError("Login failed. Please try again.");
+    } catch (err: any) {
+      console.error("❌ Login error:", err);
+      setError(err.message || "Đăng nhập thất bại. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -63,33 +82,43 @@ export default function Auth() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setLoading(true);
 
+    // Validation
     if (registerData.password !== registerData.confirmPassword) {
-      setError("Passwords do not match");
-      setLoading(false);
+      setError("Mật khẩu không khớp");
       return;
     }
 
     if (registerData.password.length < 6) {
-      setError("Password must be at least 6 characters");
-      setLoading(false);
+      setError("Mật khẩu phải có ít nhất 6 ký tự");
       return;
     }
 
+    if (!registerData.name.trim()) {
+      setError("Vui lòng nhập tên");
+      return;
+    }
+
+    setLoading(true);
+
     try {
+      console.log("📝 Register attempt:", registerData.email);
+      
       const success = await register(
         registerData.email,
         registerData.password,
         registerData.name
       );
+      
       if (success) {
+        console.log("✅ Registration successful, redirecting...");
         navigate("/");
       } else {
-        setError("Registration failed. Please try again.");
+        setError("Đăng ký thất bại. Email có thể đã được sử dụng.");
       }
-    } catch (err) {
-      setError("Registration failed. Please try again.");
+    } catch (err: any) {
+      console.error("❌ Register error:", err);
+      setError(err.message || "Đăng ký thất bại. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -113,13 +142,13 @@ export default function Auth() {
                 to="/"
                 className="text-gray-700 hover:text-green-600 transition-colors"
               >
-                Home
+                Trang chủ
               </Link>
               <Link
                 to="/shop"
                 className="text-gray-700 hover:text-green-600 transition-colors"
               >
-                Shop
+                Cửa hàng
               </Link>
             </div>
           </div>
@@ -131,25 +160,25 @@ export default function Auth() {
           <div className="text-center mb-8">
             <Leaf className="h-12 w-12 text-green-600 mx-auto mb-4" />
             <h2 className="text-3xl font-bold text-gray-900">
-              Welcome to PlantShop
+              Chào mừng đến PlantShop
             </h2>
             <p className="text-gray-600 mt-2">
-              Join our community of plant lovers
+              Cộng đồng yêu cây cảnh
             </p>
           </div>
 
           <Tabs defaultValue={defaultTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="register">Register</TabsTrigger>
+              <TabsTrigger value="login">Đăng nhập</TabsTrigger>
+              <TabsTrigger value="register">Đăng ký</TabsTrigger>
             </TabsList>
 
             <TabsContent value="login">
               <Card>
                 <CardHeader>
-                  <CardTitle>Login to your account</CardTitle>
+                  <CardTitle>Đăng nhập tài khoản</CardTitle>
                   <CardDescription>
-                    Enter your credentials to access your account
+                    Nhập thông tin để truy cập
                   </CardDescription>
                 </CardHeader>
                 <form onSubmit={handleLogin}>
@@ -168,7 +197,7 @@ export default function Auth() {
                         <Input
                           id="login-email"
                           type="email"
-                          placeholder="Enter your email"
+                          placeholder="Nhập email"
                           value={loginData.email}
                           onChange={(e) =>
                             setLoginData({
@@ -178,18 +207,19 @@ export default function Auth() {
                           }
                           className="pl-10"
                           required
+                          disabled={loading}
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="login-password">Password</Label>
+                      <Label htmlFor="login-password">Mật khẩu</Label>
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                         <Input
                           id="login-password"
                           type="password"
-                          placeholder="Enter your password"
+                          placeholder="Nhập mật khẩu"
                           value={loginData.password}
                           onChange={(e) =>
                             setLoginData({
@@ -199,16 +229,14 @@ export default function Auth() {
                           }
                           className="pl-10"
                           required
+                          disabled={loading}
                         />
                       </div>
                     </div>
 
                     <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded-md">
-                      <p className="font-medium mb-1">
-                        Default Accounts (when backend unavailable):
-                      </p>
-                      <p>Admin: admin@plantshop.com / admin</p>
-                      <p>User: user@example.com / user</p>
+                      <p className="font-medium mb-1">🧪 Tài khoản test:</p>
+                      <p>Admin: <code className="bg-white px-2 py-1 rounded">admin@gmail.com</code> / <code className="bg-white px-2 py-1 rounded">admin123456</code></p>
                     </div>
                   </CardContent>
                   <CardFooter>
@@ -217,7 +245,7 @@ export default function Auth() {
                       className="w-full bg-green-600 hover:bg-green-700"
                       disabled={loading}
                     >
-                      {loading ? "Signing in..." : "Sign In"}
+                      {loading ? "Đang đăng nhập..." : "Đăng nhập"}
                     </Button>
                   </CardFooter>
                 </form>
@@ -227,9 +255,9 @@ export default function Auth() {
             <TabsContent value="register">
               <Card>
                 <CardHeader>
-                  <CardTitle>Create an account</CardTitle>
+                  <CardTitle>Tạo tài khoản mới</CardTitle>
                   <CardDescription>
-                    Join PlantShop and start your plant journey
+                    Tham gia PlantShop ngay hôm nay
                   </CardDescription>
                 </CardHeader>
                 <form onSubmit={handleRegister}>
@@ -242,13 +270,13 @@ export default function Auth() {
                     )}
 
                     <div className="space-y-2">
-                      <Label htmlFor="register-name">Full Name</Label>
+                      <Label htmlFor="register-name">Họ tên</Label>
                       <div className="relative">
                         <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                         <Input
                           id="register-name"
                           type="text"
-                          placeholder="Enter your full name"
+                          placeholder="Nhập họ tên"
                           value={registerData.name}
                           onChange={(e) =>
                             setRegisterData({
@@ -258,6 +286,7 @@ export default function Auth() {
                           }
                           className="pl-10"
                           required
+                          disabled={loading}
                         />
                       </div>
                     </div>
@@ -269,7 +298,7 @@ export default function Auth() {
                         <Input
                           id="register-email"
                           type="email"
-                          placeholder="Enter your email"
+                          placeholder="Nhập email"
                           value={registerData.email}
                           onChange={(e) =>
                             setRegisterData({
@@ -279,18 +308,19 @@ export default function Auth() {
                           }
                           className="pl-10"
                           required
+                          disabled={loading}
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="register-password">Password</Label>
+                      <Label htmlFor="register-password">Mật khẩu</Label>
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                         <Input
                           id="register-password"
                           type="password"
-                          placeholder="Create a password"
+                          placeholder="Tạo mật khẩu"
                           value={registerData.password}
                           onChange={(e) =>
                             setRegisterData({
@@ -300,20 +330,21 @@ export default function Auth() {
                           }
                           className="pl-10"
                           required
+                          disabled={loading}
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="register-confirm-password">
-                        Confirm Password
+                        Xác nhận mật khẩu
                       </Label>
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                         <Input
                           id="register-confirm-password"
                           type="password"
-                          placeholder="Confirm your password"
+                          placeholder="Nhập lại mật khẩu"
                           value={registerData.confirmPassword}
                           onChange={(e) =>
                             setRegisterData({
@@ -323,6 +354,7 @@ export default function Auth() {
                           }
                           className="pl-10"
                           required
+                          disabled={loading}
                         />
                       </div>
                     </div>
@@ -333,7 +365,7 @@ export default function Auth() {
                       className="w-full bg-green-600 hover:bg-green-700"
                       disabled={loading}
                     >
-                      {loading ? "Creating account..." : "Create Account"}
+                      {loading ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
                     </Button>
                   </CardFooter>
                 </form>
