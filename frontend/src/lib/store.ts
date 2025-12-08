@@ -1,10 +1,11 @@
-// frontend/src/lib/store.ts - COMPLETE FIX
+// frontend/src/lib/store.ts - COMPLETE VERSION với Cart
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+// ===== INTERFACES =====
 interface User {
   id: number | string;
   email: string;
@@ -13,84 +14,68 @@ interface User {
   isAdmin?: boolean;
 }
 
+interface CartItem {
+  id: number;
+  productId: number;
+  name: string;
+  price: number;
+  quantity: number;
+  image?: string;
+}
+
+// ===== AUTH STORE =====
 interface AuthState {
   user: User | null;
   token: string | null;
-  
-  // ✅ LOGIN với email/password - GỌI API THẬT
   login: (email: string, password: string) => Promise<boolean>;
-  
-  // ✅ REGISTER với thông tin đầy đủ
   register: (email: string, password: string, name: string) => Promise<boolean>;
-  
-  // ✅ SET USER/TOKEN trực tiếp (dùng khi đã có token)
   setAuth: (user: User, token: string) => void;
-  
-  // ✅ LOGOUT
   logout: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       user: null,
       token: null,
 
-      // ✅ LOGIN FUNCTION - GỌI API THẬT
       login: async (email: string, password: string) => {
         try {
-          console.log("🔐 Attempting login...", { email, apiBase: API_BASE });
+          console.log("🔐 Login attempt:", { email, api: API_BASE });
 
           const response = await fetch(`${API_BASE}/api/auth/login`, {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, password }),
           });
 
+          if (!response.ok) {
+            const error = await response.json();
+            console.error("❌ Login failed:", error);
+            return false;
+          }
+
           const data = await response.json();
 
-          console.log("📥 Login response:", {
-            status: response.status,
-            ok: response.ok,
-            hasToken: !!data.token,
-            hasUser: !!data.user
-          });
-
-          if (!response.ok) {
-            console.error("❌ Login failed:", data.message);
-            return false;
-          }
-
-          // ✅ Validate response
           if (!data.token || !data.user) {
-            console.error("❌ Invalid response format");
+            console.error("❌ Invalid response");
             return false;
           }
 
-          // ✅ Check không phải mock token
-          if (data.token.startsWith('mock-')) {
-            console.error("❌ Received mock token - backend not connected!");
+          if (data.token.startsWith("mock-")) {
+            console.error("❌ Mock token detected");
             return false;
           }
 
-          // ✅ Save to store
           set({
             user: {
               ...data.user,
-              isAdmin: data.user.role === 'admin'
+              isAdmin: data.user.role === "admin",
             },
-            token: data.token
+            token: data.token,
           });
 
-          console.log("✅ Login successful!", {
-            userId: data.user.id,
-            email: data.user.email,
-            role: data.user.role,
-            tokenPreview: data.token.substring(0, 30) + "..."
-          });
-
+          console.log("✅ Login success");
           return true;
         } catch (error) {
           console.error("❌ Login error:", error);
@@ -98,91 +83,160 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      // ✅ REGISTER FUNCTION - GỌI API THẬT
       register: async (email: string, password: string, name: string) => {
         try {
-          console.log("📝 Attempting registration...", { email, name });
+          console.log("📝 Register attempt:", { email, name });
 
           const response = await fetch(`${API_BASE}/api/auth/register`, {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, password, name }),
           });
 
+          if (!response.ok) {
+            console.error("❌ Register failed");
+            return false;
+          }
+
           const data = await response.json();
 
-          console.log("📥 Register response:", {
-            status: response.status,
-            ok: response.ok,
-            data
-          });
-
-          if (!response.ok) {
-            console.error("❌ Registration failed:", data.message);
-            return false;
-          }
-
           if (!data.token || !data.user) {
-            console.error("❌ Invalid response format");
+            console.error("❌ Invalid response");
             return false;
           }
 
-          // ✅ Auto login after register
           set({
             user: {
               ...data.user,
-              isAdmin: data.user.role === 'admin'
+              isAdmin: data.user.role === "admin",
             },
-            token: data.token
+            token: data.token,
           });
 
-          console.log("✅ Registration successful!");
+          console.log("✅ Register success");
           return true;
         } catch (error) {
-          console.error("❌ Registration error:", error);
+          console.error("❌ Register error:", error);
           return false;
         }
       },
 
-      // ✅ SET AUTH (dùng khi đã có token sẵn)
       setAuth: (user: User, token: string) => {
-        console.log("🔐 Setting auth:", { 
-          user, 
-          token: token.substring(0, 30) + "..." 
-        });
-        
         set({
           user: {
             ...user,
-            isAdmin: user.role === 'admin'
+            isAdmin: user.role === "admin",
           },
-          token
+          token,
         });
       },
 
-      // ✅ LOGOUT
       logout: () => {
-        console.log("🚪 Logging out...");
         set({ user: null, token: null });
       },
     }),
     {
       name: "auth-storage",
+      onRehydrateStorage: () => (state) => {
+        if (state?.token?.startsWith("mock-")) {
+          console.warn("⚠️ Mock token detected, clearing...");
+          state.user = null;
+          state.token = null;
+        }
+      },
     }
   )
 );
 
-// ✅ Helper để check auth
+// ===== CART STORE =====
+interface CartState {
+  items: CartItem[];
+  addItem: (item: Omit<CartItem, "id">) => void;
+  removeItem: (productId: number) => void;
+  updateQuantity: (productId: number, quantity: number) => void;
+  clearCart: () => void;
+  getTotal: () => number;
+  getItemCount: () => number;
+}
+
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      items: [],
+
+      addItem: (item) => {
+        const items = get().items;
+        const existingItem = items.find((i) => i.productId === item.productId);
+
+        if (existingItem) {
+          // Update quantity if item exists
+          set({
+            items: items.map((i) =>
+              i.productId === item.productId
+                ? { ...i, quantity: i.quantity + item.quantity }
+                : i
+            ),
+          });
+        } else {
+          // Add new item
+          set({
+            items: [...items, { ...item, id: Date.now() }],
+          });
+        }
+
+        console.log("✅ Item added to cart:", item.name);
+      },
+
+      removeItem: (productId) => {
+        set({
+          items: get().items.filter((i) => i.productId !== productId),
+        });
+        console.log("🗑️ Item removed from cart:", productId);
+      },
+
+      updateQuantity: (productId, quantity) => {
+        if (quantity <= 0) {
+          get().removeItem(productId);
+          return;
+        }
+
+        set({
+          items: get().items.map((i) =>
+            i.productId === productId ? { ...i, quantity } : i
+          ),
+        });
+      },
+
+      clearCart: () => {
+        set({ items: [] });
+        console.log("🗑️ Cart cleared");
+      },
+
+      getTotal: () => {
+        return get().items.reduce(
+          (sum, item) => sum + item.price * item.quantity,
+          0
+        );
+      },
+
+      getItemCount: () => {
+        return get().items.reduce((sum, item) => sum + item.quantity, 0);
+      },
+    }),
+    {
+      name: "cart-storage",
+    }
+  )
+);
+
+// ===== HELPERS =====
 export const useIsAuthenticated = () => {
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
-  return !!user && !!token && !token.startsWith('mock-');
+  return !!user && !!token && !token.startsWith("mock-");
 };
 
-// ✅ Helper để check admin
 export const useIsAdmin = () => {
   const user = useAuthStore((state) => state.user);
-  return user?.role === 'admin' || user?.isAdmin === true;
+  return user?.role === "admin" || user?.isAdmin === true;
 };

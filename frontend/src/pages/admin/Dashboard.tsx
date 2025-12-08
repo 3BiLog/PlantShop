@@ -832,9 +832,9 @@ export default function Dashboard() {
     const fetchAll = async () => {
       try {
         setLoading(true);
-        const [prods, ords] = await Promise.all([
+        const [prods, ordsData] = await Promise.all([
           apiGet<Plant[]>("/api/products"),
-          apiGet<Order[]>("/api/orders"),
+          apiGet<any>("/api/orders"), // ✅ Backend returns {success, count, orders}
         ]);
         
         const normalized = (prods || []).map((p: any) => ({
@@ -842,8 +842,11 @@ export default function Dashboard() {
           images: p.images || (p.image ? [p.image] : []),
         }));
         
+        // ✅ FIX: Extract orders array from response
+        const ordersArray = ordsData?.orders || ordsData || [];
+        
         setProducts(normalized);
-        setOrders(ords || []);
+        setOrders(ordersArray);
       } catch (err: any) {
         toast({
           title: "Lỗi",
@@ -1034,7 +1037,8 @@ export default function Dashboard() {
     });
   };
 
-  const totalRevenue = orders.reduce((sum, o) => sum + getTotalPrice(o), 0);
+  const ordersArray = Array.isArray(orders) ? orders : [];
+  const totalRevenue = ordersArray.reduce((sum, o) => sum + getTotalPrice(o), 0);
 
   return (
     <div className="min-h-screen bg-gray-50">

@@ -1,12 +1,8 @@
-// src/pages/Orders.tsx - FIXED FOR MYSQL
+// frontend/src/pages/Orders.tsx - FIX: data.orders thay vì data
+
 import { useEffect, useState } from "react";
 import { Button } from "../components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Separator } from "../components/ui/separator";
 import { Package, Calendar, DollarSign } from "lucide-react";
@@ -25,19 +21,19 @@ interface OrderItem {
 }
 
 interface Order {
-  id?: number; // MySQL id
-  order_id?: number; // Từ query JOIN
-  _id?: string; // Tương thích MongoDB (nếu có)
-  created_at?: string; // MySQL
-  createdAt?: string; // MongoDB
-  total_price?: number; // MySQL
-  totalPrice?: number; // MongoDB
+  id?: number;
+  order_id?: number;
+  _id?: string;
+  created_at?: string;
+  createdAt?: string;
+  total_price?: number;
+  totalPrice?: number;
   status: string;
   payment_method?: string;
   paymentMethod?: string;
   payment_status?: string;
   paymentStatus?: string;
-  items: OrderItem[] | string; // Có thể là JSON string từ MySQL
+  items: OrderItem[] | string;
 }
 
 export default function Orders() {
@@ -52,11 +48,15 @@ export default function Orders() {
     const loadOrders = async () => {
       setLoading(true);
       try {
-        const data = await apiGet<Order[]>("/api/orders/mine");
+        const data = await apiGet<any>("/api/orders/mine");
+        
         console.log("📦 Raw orders data:", data);
 
+        // ✅ FIX: Backend trả về {success, count, orders}
+        const ordersArray = data.orders || data || [];
+        
         // Parse items nếu là JSON string
-        const parsedOrders = data.map(order => {
+        const parsedOrders = ordersArray.map((order: Order) => {
           let parsedItems: OrderItem[] = [];
           
           if (typeof order.items === 'string') {
@@ -76,7 +76,7 @@ export default function Orders() {
           };
         });
 
-        setOrders(parsedOrders || []);
+        setOrders(parsedOrders);
       } catch (e: any) {
         console.error("❌ Lỗi load orders:", e);
         setError(e?.message || "Không thể tải đơn hàng");
@@ -92,13 +92,18 @@ export default function Orders() {
     switch (status.toLowerCase()) {
       case "delivered":
       case "paid":
+      case "completed":
         return "bg-green-100 text-green-800";
       case "shipped":
+      case "shipping":
         return "bg-blue-100 text-blue-800";
       case "processing":
+      case "confirmed":
         return "bg-yellow-100 text-yellow-800";
       case "pending":
         return "bg-gray-100 text-gray-800";
+      case "canceled":
+        return "bg-red-100 text-red-800";
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -108,19 +113,21 @@ export default function Orders() {
     const map: Record<string, string> = {
       delivered: "Đã giao",
       paid: "Đã thanh toán",
+      completed: "Hoàn thành",
       shipped: "Đang giao",
+      shipping: "Đang giao",
       processing: "Đang xử lý",
+      confirmed: "Đã xác nhận",
       pending: "Chờ xác nhận",
+      canceled: "Đã hủy",
     };
     return map[status.toLowerCase()] || status;
   };
 
-  // Helper function để lấy order ID
   const getOrderId = (order: Order): string => {
     return String(order.order_id || order.id || order._id || "N/A");
   };
 
-  // Helper function để lấy created date
   const getCreatedDate = (order: Order): string => {
     const dateStr = order.created_at || order.createdAt;
     if (!dateStr) return "N/A";
@@ -132,17 +139,14 @@ export default function Orders() {
     }
   };
 
-  // Helper function để lấy total price
   const getTotalPrice = (order: Order): number => {
     return Number(order.total_price || order.totalPrice || 0);
   };
 
-  // Helper function để lấy payment method
   const getPaymentMethod = (order: Order): string => {
     return order.payment_method || order.paymentMethod || "N/A";
   };
 
-  // Helper function để lấy payment status
   const getPaymentStatus = (order: Order): string => {
     return order.payment_status || order.paymentStatus || "pending";
   };

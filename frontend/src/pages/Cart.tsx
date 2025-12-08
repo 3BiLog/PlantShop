@@ -1,4 +1,4 @@
-// frontend/src/pages/Cart.tsx - THANH TOÁN VNPAY
+// frontend/src/pages/Cart.tsx - FIX: Uncomment useCartStore
 import { useEffect, useState } from "react";
 import { Button } from "../components/ui/button";
 import {
@@ -7,9 +7,9 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card";
-import { ShoppingCart, Minus, Plus, Trash2, ArrowLeft, Sparkles, ShoppingBag, CreditCard } from "lucide-react";
+import { ShoppingCart, Minus, Plus, Trash2, ArrowLeft, CreditCard, ShoppingBag } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuthStore, useCartStore } from "../lib/store";
+import { useAuthStore, useCartStore } from "../lib/store"; // ✅ FIX: Thêm useCartStore
 import { apiGet, apiPost, apiPut, apiDelete, getImageUrl } from "../lib/utils";
 import Header from "./Header";
 
@@ -23,6 +23,8 @@ interface Plant {
 
 export default function Cart() {
   const navigate = useNavigate();
+  
+  // ✅ FIX: Uncomment dòng này
   const { items, updateQuantity, removeItem, clearCart, addItem } = useCartStore();
   const { token, user } = useAuthStore();
 
@@ -59,15 +61,13 @@ export default function Cart() {
               const productId = String(cartItem.product_id);
               const product = mappedPlants.find((p) => p.id === productId);
               if (product) {
-                addItem(
-                  {
-                    id: product.id,
-                    name: product.name,
-                    price: product.price,
-                    image: product.image,
-                  },
-                  cartItem.quantity
-                );
+                addItem({
+                  productId: Number(product.id),
+                  name: product.name,
+                  price: product.price,
+                  quantity: cartItem.quantity,
+                  image: product.image,
+                });
               }
             });
           } catch (err) {
@@ -86,8 +86,8 @@ export default function Cart() {
 
   const cartItems = items
     .map((item) => {
-      const plant = plants.find((p) => p.id === item.id);
-      return plant ? { ...plant, quantity: item.quantity } : null;
+      const plant = plants.find((p) => p.id === String(item.productId));
+      return plant ? { ...plant, quantity: item.quantity, productId: item.productId } : null;
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
 
@@ -103,14 +103,15 @@ export default function Cart() {
   const shipping = totalPrice > 500000 ? 0 : 30000;
   const finalTotal = totalPrice + tax + shipping;
 
-  const handleUpdateQuantity = async (productId: string, newQuantity: number) => {
+  const handleUpdateQuantity = async (productId: number, newQuantity: number) => {
     if (newQuantity <= 0) {
       handleRemoveItem(productId);
       return;
     }
     updateQuantity(productId, newQuantity);
+    
     if (token) {
-      const cartId = cartItemsMap.get(productId);
+      const cartId = cartItemsMap.get(String(productId));
       if (cartId) {
         try {
           await apiPut(`/api/cart/${cartId}`, { quantity: newQuantity });
@@ -121,10 +122,11 @@ export default function Cart() {
     }
   };
 
-  const handleRemoveItem = async (productId: string) => {
+  const handleRemoveItem = async (productId: number) => {
     removeItem(productId);
+    
     if (token) {
-      const cartId = cartItemsMap.get(productId);
+      const cartId = cartItemsMap.get(String(productId));
       if (cartId) {
         try {
           await apiDelete(`/api/cart/${cartId}`);
@@ -148,7 +150,7 @@ export default function Cart() {
       // 1. Tạo đơn hàng trước
       const orderPayload = {
         items: cartItems.map((p) => ({
-          productId: p.id,
+          productId: p.productId,
           name: p.name,
           price: p.price,
           quantity: p.quantity,
@@ -177,7 +179,7 @@ export default function Cart() {
         orderId: orderResponse.orderId,
         amount: Math.round(finalTotal),
         orderInfo: `Thanh toan don hang cay canh #${orderResponse.orderId}`,
-        bankCode: "", // Để trống = hiện tất cả ngân hàng
+        bankCode: "",
       });
 
       if (paymentResponse.success && paymentResponse.paymentUrl) {
@@ -211,7 +213,7 @@ export default function Cart() {
 
     const payload = {
       items: cartItems.map((p) => ({
-        productId: p.id,
+        productId: p.productId,
         name: p.name,
         price: p.price,
         quantity: p.quantity,
@@ -286,7 +288,7 @@ export default function Cart() {
           {/* Cart Items */}
           <div className="lg:col-span-2 space-y-4">
             {cartItems.map((item) => (
-              <div key={item.id} className="flex gap-6 bg-white rounded-2xl p-5 shadow-sm">
+              <div key={item.productId} className="flex gap-6 bg-white rounded-2xl p-5 shadow-sm">
                 <img
                   src={item.image}
                   alt={item.name}
@@ -296,15 +298,15 @@ export default function Cart() {
                   <h3 className="text-lg font-semibold mb-2">{item.name}</h3>
                   <div className="flex items-center gap-2 mb-4">
                     <button
-                      onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)}
-                      className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center"
+                      onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}
+                      className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center hover:bg-gray-300"
                     >
                       <Minus size={16} />
                     </button>
                     <span className="min-w-[2rem] text-center">{item.quantity}</span>
                     <button
-                      onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
-                      className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center"
+                      onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
+                      className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center hover:bg-gray-300"
                     >
                       <Plus size={16} />
                     </button>
@@ -313,7 +315,10 @@ export default function Cart() {
                     {(item.price * item.quantity).toLocaleString("vi-VN")}₫
                   </p>
                 </div>
-                <button onClick={() => handleRemoveItem(item.id)}>
+                <button 
+                  onClick={() => handleRemoveItem(item.productId)}
+                  className="hover:bg-red-50 p-2 rounded"
+                >
                   <Trash2 size={20} className="text-red-600" />
                 </button>
               </div>
