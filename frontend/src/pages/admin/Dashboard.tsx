@@ -1,6 +1,6 @@
-// ✅ FIXED VERSION - Dashboard.tsx
-import { useState, useEffect } from "react";
-import { Eye, Filter, CheckCircle, Truck, Package as PackageIcon, Clock } from "lucide-react";
+// ✅ CLEAN VERSION - Dashboard.tsx (WITHOUT DEBUG)
+import { useState, useEffect, useMemo } from "react";
+import { Eye, Filter, CheckCircle, Truck, Package as PackageIcon, Clock, TrendingUp, Star } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
@@ -11,13 +11,56 @@ import { Textarea } from "../../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import { toast } from "../../components/ui/use-toast";
-import { Leaf, Edit, Trash2, DollarSign, Package, Users, X } from "lucide-react";
+import { Leaf, Edit, Trash2, DollarSign, Package, Users, X, Calendar, TrendingUp as ChartIcon } from "lucide-react";
 import { Navigate } from "react-router-dom";
 import { useAuthStore } from "../../lib/store";
 import { apiGet, apiPost, apiPut, apiDelete } from "../../lib/utils";
 import Header from "../Header";
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  AreaChart,
+  Area,
+} from "recharts";
+
+// ===== COLOR SCHEME =====
+const COLORS = {
+  primary: '#2D5A27',      // Xanh rừng sâu
+  secondary: '#F7F5F3',    // Kem ấm
+  accent: '#E8B4A0',       // Terracotta
+  white: '#FFFFFF',
+  gray: {
+    50: '#F9FAFB',
+    100: '#F3F4F6',
+    200: '#E5E7EB',
+    300: '#D1D5DB',
+    400: '#9CA3AF',
+    500: '#6B7280',
+    600: '#4B5563',
+    700: '#374151',
+    800: '#1F2937',
+    900: '#111827',
+  }
+};
 
 // ===== INTERFACES =====
+interface OrderResponse {
+  success?: boolean;
+  count?: number;
+  orders: Order[];
+}
+
 interface Plant {
   _id?: string;
   id?: string | number;
@@ -34,19 +77,22 @@ interface Plant {
 }
 
 interface OrderItem {
-  productId: string | number;
+  productId?: string | number;
+  product_id?: string | number;
+  id?: string | number;
   name: string;
-  price: number;
+  price: number | string;
   quantity: number;
   image?: string;
+  images?: string[];
 }
 
 interface Order {
   _id?: string;
-  id?: number;
-  order_id?: number;
-  totalPrice?: number;
-  total_price?: number;
+  id?: number | string;
+  order_id?: number | string;
+  totalPrice?: number | string;
+  total_price?: number | string;
   status: string;
   user?: { name: string };
   user_name?: string;
@@ -59,92 +105,270 @@ interface Order {
   paymentStatus?: string;
   shipping_address?: string;
   phone?: string;
-  items?: OrderItem[] | string;
+  items?: OrderItem[] | string | any;
 }
 
-// ===== CONSTANTS =====
-const CATEGORIES = [
-  { id: 1, name: "Cây để bàn" },
-  { id: 2, name: "Cây dây leo" },
-  { id: 3, name: "Sen đá & Xương rồng" },
-  { id: 4, name: "Cây có hoa" },
-];
+// ===== CHARTS COMPONENTS =====
 
-const STATUS_MAP: Record<string, any> = {
-  pending: { label: "Chờ xác nhận", color: "bg-yellow-100 text-yellow-800", icon: Clock },
-  confirmed: { label: "Đã xác nhận", color: "bg-blue-100 text-blue-800", icon: CheckCircle },
-  shipping: { label: "Đang giao", color: "bg-purple-100 text-purple-800", icon: Truck },
-  completed: { label: "Hoàn thành", color: "bg-green-100 text-green-800", icon: PackageIcon },
-  paid: { label: "Đã thanh toán", color: "bg-green-100 text-green-800", icon: CheckCircle },
-  canceled: { label: "Đã hủy", color: "bg-red-100 text-red-800", icon: PackageIcon },
-};
+// 1. Biểu đồ doanh thu theo thời gian
+function RevenueChart({ orders }: { orders: Order[] }) {
+  const [timeRange, setTimeRange] = useState<'day' | 'month' | 'year'>('month');
+  
+  const revenueData = useMemo(() => {
+    const now = new Date();
+    const data = [];
+    
+    if (timeRange === 'day') {
+      // Last 7 days
+      for (let i = 6; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(now.getDate() - i);
+        const dateStr = date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+        
+        const dailyOrders = orders.filter(order => {
+          const orderDate = new Date(order.createdAt || order.created_at || '');
+          return orderDate.toDateString() === date.toDateString();
+        });
+        
+        const revenue = dailyOrders.reduce((sum, order) => 
+          sum + getTotalPrice(order), 0
+        );
+        
+        data.push({ date: dateStr, revenue });
+      }
+    } 
+    else if (timeRange === 'month') {
+      // Last 6 months
+      for (let i = 5; i >= 0; i--) {
+        const date = new Date();
+        date.setMonth(now.getMonth() - i);
+        const monthStr = date.toLocaleDateString('vi-VN', { month: 'short', year: 'numeric' });
+        
+        const monthlyOrders = orders.filter(order => {
+          const orderDate = new Date(order.createdAt || order.created_at || '');
+          return orderDate.getMonth() === date.getMonth() && 
+                 orderDate.getFullYear() === date.getFullYear();
+        });
+        
+        const revenue = monthlyOrders.reduce((sum, order) => 
+          sum + getTotalPrice(order), 0
+        );
+        
+        data.push({ date: monthStr, revenue });
+      }
+    }
+    else if (timeRange === 'year') {
+      // Last 5 years
+      for (let i = 4; i >= 0; i--) {
+        const year = now.getFullYear() - i;
+        const yearlyOrders = orders.filter(order => {
+          const orderDate = new Date(order.createdAt || order.created_at || '');
+          return orderDate.getFullYear() === year;
+        });
+        
+        const revenue = yearlyOrders.reduce((sum, order) => 
+          sum + getTotalPrice(order), 0
+        );
+        
+        data.push({ date: `${year}`, revenue });
+      }
+    }
+    
+    return data;
+  }, [orders, timeRange]);
+  
+  return (
+    <Card className="lg:col-span-2">
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="text-sm font-medium">Doanh thu theo thời gian</CardTitle>
+        <div className="flex items-center gap-2">
+          <ChartIcon className="h-4 w-4 text-green-600" />
+          <Select value={timeRange} onValueChange={(v: 'day' | 'month' | 'year') => setTimeRange(v)}>
+            <SelectTrigger className="w-[120px] h-8">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="day">Theo ngày</SelectItem>
+              <SelectItem value="month">Theo tháng</SelectItem>
+              <SelectItem value="year">Theo năm</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="h-[300px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              data={revenueData}
+              margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis 
+                dataKey="date" 
+                tick={{ fontSize: 12 }}
+                tickMargin={10}
+              />
+              <YAxis 
+                tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
+                tick={{ fontSize: 12 }}
+              />
+              <Tooltip 
+                formatter={(value) => [`${Number(value).toLocaleString()}đ`, 'Doanh thu']}
+                labelFormatter={(label) => `Thời gian: ${label}`}
+              />
+              <Legend />
+              <Area
+                type="monotone"
+                dataKey="revenue"
+                stroke="#10b981"
+                fill="url(#colorRevenue)"
+                fillOpacity={0.6}
+                strokeWidth={2}
+                name="Doanh thu"
+              />
+              <defs>
+                <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                </linearGradient>
+              </defs>
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
-const PAYMENT_STATUS_MAP: Record<string, any> = {
-  pending: { label: "Chưa thanh toán", color: "bg-gray-100 text-gray-800" },
-  paid: { label: "Đã thanh toán", color: "bg-green-100 text-green-800" },
-  failed: { label: "Thất bại", color: "bg-red-100 text-red-800" },
-  refunded: { label: "Đã hoàn tiền", color: "bg-blue-100 text-blue-800" },
-};
-
-// ===== HELPER FUNCTIONS =====
-const getOrderId = (order: Order): string => {
-  const id = order._id || order.id || order.order_id;
-  return String(id || "N/A");
-};
-
-const getTotalPrice = (order: Order): number => {
-  return Number(order.totalPrice || order.total_price || 0);
-};
-
-const getUserName = (order: Order): string => {
-  return order.user?.name || order.user_name || order.customer_name || "Khách vãng lai";
-};
-
-const getCreatedDate = (order: Order): string => {
-  const dateStr = order.createdAt || order.created_at;
-  if (!dateStr) return "N/A";
-  try {
-    return new Date(dateStr).toLocaleDateString("vi-VN", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit"
-    });
-  } catch {
-    return dateStr;
-  }
-};
-
-const getPaymentMethod = (order: Order): string => {
-  return order.payment_method || order.paymentMethod || "COD";
-};
-
-const getPaymentStatus = (order: Order): string => {
-  return order.payment_status || order.paymentStatus || "pending";
-};
-
-const getShippingAddress = (order: Order): string => {
-  return order.shipping_address || "Chưa có địa chỉ";
-};
-
-const getPhone = (order: Order): string => {
-  return order.phone || "Chưa có SĐT";
-};
-
-const getOrderItems = (order: Order): OrderItem[] => {
-  if (!order.items) return [];
-  if (typeof order.items === 'string') {
-    try {
-      return JSON.parse(order.items);
-    } catch {
+// 2. Top 4 cây cảnh bán chạy
+function TopProductsChart({ orders, products }: { orders: Order[], products: Plant[] }) {
+  const topProducts = useMemo(() => {
+    if (orders.length === 0) {
       return [];
     }
-  }
-  return order.items;
-};
+    
+    const productSales = new Map<string | number, { 
+      id: string | number; 
+      name: string; 
+      quantity: number; 
+      revenue: number;
+      image?: string;
+    }>();
+    
+    orders.forEach((order) => {
+      try {
+        const items = getOrderItems(order);
+        
+        if (items.length === 0) {
+          return;
+        }
+        
+        items.forEach((item) => {
+          const productId = item.productId;
+          if (!productId) return;
+          
+          const current = productSales.get(productId) || {
+            id: productId,
+            name: item.name,
+            quantity: 0,
+            revenue: 0,
+            image: item.image,
+          };
+          
+          current.quantity += item.quantity;
+          current.revenue += item.quantity * Number(item.price);
+          productSales.set(productId, current);
+        });
+      } catch (error) {
+        console.error("Error processing order:", error);
+      }
+    });
+    
+    const sorted = Array.from(productSales.values())
+      .sort((a, b) => b.quantity - a.quantity)
+      .slice(0, 4);
+    
+    return sorted;
+  }, [orders]);
+  
+  const chartData = topProducts.map(product => ({
+    name: product.name.length > 15 ? product.name.substring(0, 15) + '...' : product.name,
+    quantity: product.quantity,
+    revenue: product.revenue,
+  }));
+  
+  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
+  
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="text-sm font-medium">Top 4 sản phẩm bán chạy</CardTitle>
+        <Star className="h-4 w-4 text-yellow-600" />
+      </CardHeader>
+      <CardContent>
+        <div className="h-[300px]">
+          {topProducts.length > 0 ? (
+            <>
+              <ResponsiveContainer width="100%" height="60%">
+                <PieChart>
+                  <Pie
+                    data={chartData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="quantity"
+                  >
+                    {chartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    formatter={(value, name) => {
+                      if (name === 'quantity') return [value, 'Số lượng bán'];
+                      if (name === 'revenue') return [`${Number(value).toLocaleString()}đ`, 'Doanh thu'];
+                      return value;
+                    }}
+                  />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+              
+              {/* Chi tiết top sản phẩm */}
+              <div className="mt-4 space-y-3">
+                {topProducts.map((product, index) => (
+                  <div key={product.id} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded">
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
+                      style={{ backgroundColor: COLORS[index % COLORS.length] }}>
+                      {index + 1}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm truncate">{product.name}</p>
+                      <div className="flex justify-between text-xs text-gray-600">
+                        <span>Đã bán: {product.quantity}</span>
+                        <span>{product.revenue.toLocaleString()}đ</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="h-full flex flex-col items-center justify-center text-gray-400">
+              <PackageIcon className="h-12 w-12 mb-2" />
+              <p>Chưa có dữ liệu bán hàng</p>
+              <p className="text-xs mt-2">Số đơn hàng: {orders.length}</p>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
-// ===== ORDER MANAGEMENT COMPONENT (MOVED OUTSIDE) =====
+// ===== ORDER MANAGEMENT COMPONENT =====
 function OrderManagement({ 
   orders, 
   setOrders 
@@ -449,7 +673,7 @@ function OrderManagement({
   );
 }
 
-// ===== PRODUCT ITEM COMPONENT (MOVED OUTSIDE) =====
+// ===== PRODUCT ITEM COMPONENT =====
 function ProductItem({ 
   plant, 
   onUpdate, 
@@ -603,26 +827,28 @@ function ProductItem({
 
       {/* Edit Dialog */}
       <Dialog open={openEdit} onOpenChange={setOpenEdit}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white">
           <DialogHeader>
-            <DialogTitle>Sửa sản phẩm</DialogTitle>
-            <DialogDescription>Cập nhật thông tin sản phẩm</DialogDescription>
+            <DialogTitle className="text-xl font-bold" style={{ color: COLORS.primary }}>Sửa sản phẩm</DialogTitle>
+            <DialogDescription className="text-gray-600">Cập nhật thông tin sản phẩm</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleUpdate} className="space-y-4">
             <div>
-              <Label>Tên *</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>Tên *</Label>
               <Input
                 value={editingLocal.name}
                 onChange={(e) =>
                   setEditingLocal({ ...editingLocal, name: e.target.value })
                 }
                 required
+                className="mt-1"
+                  
               />
             </div>
 
             <div>
-              <Label>Giá *</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>Giá *</Label>
               <Input
                 type="number"
                 value={editingLocal.price}
@@ -631,11 +857,13 @@ function ProductItem({
                 }
                 required
                 min="0"
+                className="mt-1"
+                  
               />
             </div>
 
             <div>
-              <Label>Số lượng *</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>Số lượng *</Label>
               <Input
                 type="number"
                 value={editingLocal.stock ?? ""}
@@ -647,11 +875,13 @@ function ProductItem({
                 }
                 required
                 min="0"
+                className="mt-1"
+                  
               />
             </div>
 
             <div>
-              <Label>Danh mục *</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>Danh mục *</Label>
               <Select
                 value={
                   editingLocal.category_id !== undefined
@@ -665,7 +895,7 @@ function ProductItem({
                   })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="mt-1"   >
                   <SelectValue placeholder="Chọn danh mục" />
                 </SelectTrigger>
                 <SelectContent className="z-[99999] bg-white/95 backdrop-blur-sm">
@@ -679,7 +909,7 @@ function ProductItem({
             </div>
 
             <div>
-              <Label>Mô tả</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>Mô tả</Label>
               <Textarea
                 value={editingLocal.description || ""}
                 onChange={(e) =>
@@ -689,11 +919,13 @@ function ProductItem({
                   })
                 }
                 rows={3}
+                className="mt-1"
+                  
               />
             </div>
 
             <div>
-              <Label>Ảnh mới (nếu muốn thay)</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>Ảnh mới (nếu muốn thay)</Label>
               <Input
                 type="file"
                 multiple
@@ -707,6 +939,8 @@ function ProductItem({
                     ],
                   })
                 }
+                className="mt-1"
+                  
               />
               <div className="mt-2 flex gap-2 flex-wrap">
                 {(editingLocal.newImages || []).map((f: File, i: number) => (
@@ -729,7 +963,8 @@ function ProductItem({
                           newImages: updated,
                         });
                       }}
-                      className="absolute top-0 right-0 bg-red-500 text-white rounded-full p-1"
+                      className="absolute top-0 right-0 text-white rounded-full p-1 hover:opacity-80"
+                      style={{ backgroundColor: COLORS.accent }}
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -749,23 +984,27 @@ function ProductItem({
                   })
                 }
                 id="featured-edit"
+                className="w-4 h-4 rounded"
               />
-              <Label htmlFor="featured-edit">Nổi bật</Label>
+              <Label htmlFor="featured-edit" className="font-medium" style={{ color: COLORS.primary }}>Nổi bật</Label>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="gap-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setOpenEdit(false)}
                 disabled={loading}
+                className="hover:bg-opacity-90"
+                style={{ borderColor: COLORS.primary, color: COLORS.primary }}
               >
                 Hủy
               </Button>
               <Button
                 type="submit"
-                className="bg-green-600 hover:bg-green-700"
                 disabled={loading}
+                className="text-white hover:opacity-90"
+                style={{ backgroundColor: COLORS.primary }}
               >
                 {loading ? "Đang cập nhật..." : "Cập nhật"}
               </Button>
@@ -774,27 +1013,32 @@ function ProductItem({
         </DialogContent>
       </Dialog>
 
-      {/* Delete Dialog */}
+      {/* Delete Dialog - ĐÃ THÊM MÀU TAILWIND */}
       <Dialog open={openDelete} onOpenChange={setOpenDelete}>
-        <DialogContent>
+        <DialogContent className="bg-white sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Xác nhận xóa</DialogTitle>
-            <DialogDescription>
-              Bạn có chắc muốn xóa "{plant.name}"? Hành động này không thể hoàn tác.
+            <DialogTitle className="text-xl font-bold" style={{ color: COLORS.primary }}>
+              Xác nhận xóa
+            </DialogTitle>
+            <DialogDescription className="text-gray-600 pt-2">
+              Bạn có chắc muốn xóa "<span className="font-semibold" style={{ color: COLORS.primary }}>{plant.name}</span>"? Hành động này không thể hoàn tác.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button 
               variant="outline" 
               onClick={() => setOpenDelete(false)}
               disabled={loading}
+              className="hover:bg-gray-50 transition-colors"
+              style={{ borderColor: COLORS.primary, color: COLORS.primary }}
             >
               Hủy
             </Button>
             <Button 
-              variant="destructive" 
               onClick={handleDelete}
               disabled={loading}
+              className="text-white hover:opacity-90 transition-opacity"
+              style={{ backgroundColor: COLORS.accent }}
             >
               {loading ? "Đang xóa..." : "Xóa"}
             </Button>
@@ -804,6 +1048,133 @@ function ProductItem({
     </>
   );
 }
+
+// ===== CONSTANTS =====
+const CATEGORIES = [
+  { id: 1, name: "Cây để bàn" },
+  { id: 2, name: "Cây dây leo" },
+  { id: 3, name: "Sen đá & Xương rồng" },
+  { id: 4, name: "Cây có hoa" },
+];
+
+const STATUS_MAP: Record<string, any> = {
+  pending: { label: "Chờ xác nhận", color: "bg-yellow-100 text-yellow-800", icon: Clock },
+  confirmed: { label: "Đã xác nhận", color: "bg-blue-100 text-blue-800", icon: CheckCircle },
+  shipping: { label: "Đang giao", color: "bg-purple-100 text-purple-800", icon: Truck },
+  completed: { label: "Hoàn thành", color: "bg-green-100 text-green-800", icon: PackageIcon },
+  paid: { label: "Đã thanh toán", color: "bg-green-100 text-green-800", icon: CheckCircle },
+  canceled: { label: "Đã hủy", color: "bg-red-100 text-red-800", icon: PackageIcon },
+};
+
+const PAYMENT_STATUS_MAP: Record<string, any> = {
+  pending: { label: "Chưa thanh toán", color: "bg-gray-100 text-gray-800" },
+  paid: { label: "Đã thanh toán", color: "bg-green-100 text-green-800" },
+  failed: { label: "Thất bại", color: "bg-red-100 text-red-800" },
+  refunded: { label: "Đã hoàn tiền", color: "bg-blue-100 text-blue-800" },
+};
+
+// ===== HELPER FUNCTIONS =====
+const getOrderId = (order: Order): string => {
+  const id = order._id || order.id || order.order_id;
+  return String(id || "N/A");
+};
+
+const getTotalPrice = (order: Order): number => {
+  const price = order.totalPrice || order.total_price;
+  if (typeof price === 'string') {
+    return Number(price) || 0;
+  }
+  return Number(price || 0);
+};
+
+const getOrderItems = (order: Order): OrderItem[] => {
+  if (!order.items) {
+    return [];
+  }
+  
+  try {
+    // Nếu items là string JSON
+    if (typeof order.items === 'string') {
+      const parsed = JSON.parse(order.items);
+      
+      // Nếu parsed là mảng, trả về luôn
+      if (Array.isArray(parsed)) {
+        return parsed.map((item: any) => ({
+          productId: item.productId || item.product_id || item.id || 0,
+          name: item.name || 'Sản phẩm không tên',
+          price: item.price || 0,
+          quantity: item.quantity || 0,
+          image: item.image || item.images?.[0] || ''
+        }));
+      }
+      
+      // Nếu parsed là object có items property
+      if (parsed.items && Array.isArray(parsed.items)) {
+        return parsed.items.map((item: any) => ({
+          productId: item.productId || item.product_id || item.id || 0,
+          name: item.name || 'Sản phẩm không tên',
+          price: item.price || 0,
+          quantity: item.quantity || 0,
+          image: item.image || item.images?.[0] || ''
+        }));
+      }
+      
+      return [];
+    }
+    
+    // Nếu items là mảng
+    if (Array.isArray(order.items)) {
+      return order.items.map((item: any) => ({
+        productId: item.productId || item.product_id || item.id || 0,
+        name: item.name || 'Sản phẩm không tên',
+        price: item.price || 0,
+        quantity: item.quantity || 0,
+        image: item.image || item.images?.[0] || ''
+      }));
+    }
+    
+    return [];
+  } catch (error) {
+    console.error("Lỗi parse order items:", error);
+    return [];
+  }
+};
+
+const getUserName = (order: Order): string => {
+  return order.user?.name || order.user_name || order.customer_name || "Khách vãng lai";
+};
+
+const getCreatedDate = (order: Order): string => {
+  const dateStr = order.createdAt || order.created_at;
+  if (!dateStr) return "N/A";
+  try {
+    return new Date(dateStr).toLocaleDateString("vi-VN", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  } catch {
+    return dateStr;
+  }
+};
+
+const getPaymentMethod = (order: Order): string => {
+  return order.payment_method || order.paymentMethod || "COD";
+};
+
+const getPaymentStatus = (order: Order): string => {
+  return order.payment_status || order.paymentStatus || "pending";
+};
+
+const getShippingAddress = (order: Order): string => {
+  return order.shipping_address || "Chưa có địa chỉ";
+};
+
+const getPhone = (order: Order): string => {
+  return order.phone || "Chưa có SĐT";
+};
 
 // ===== MAIN DASHBOARD COMPONENT =====
 export default function Dashboard() {
@@ -834,7 +1205,7 @@ export default function Dashboard() {
         setLoading(true);
         const [prods, ordsData] = await Promise.all([
           apiGet<Plant[]>("/api/products"),
-          apiGet<any>("/api/orders"), // ✅ Backend returns {success, count, orders}
+          apiGet<OrderResponse>("/api/orders"),
         ]);
         
         const normalized = (prods || []).map((p: any) => ({
@@ -842,7 +1213,6 @@ export default function Dashboard() {
           images: p.images || (p.image ? [p.image] : []),
         }));
         
-        // ✅ FIX: Extract orders array from response
         const ordersArray = ordsData?.orders || ordsData || [];
         
         setProducts(normalized);
@@ -860,6 +1230,16 @@ export default function Dashboard() {
     fetchAll();
   }, []);
 
+  // ✅ TÍNH TOÁN ordersArray và totalRevenue
+  const { ordersArray, totalRevenue } = useMemo(() => {
+    const arr = Array.isArray(orders) ? orders : [];
+    const revenue = arr.reduce((sum, order) => {
+      return sum + getTotalPrice(order);
+    }, 0);
+    return { ordersArray: arr, totalRevenue: revenue };
+  }, [orders]);
+
+  // Reset form
   const resetNewPlant = () =>
     setNewPlant({
       name: "",
@@ -1037,19 +1417,19 @@ export default function Dashboard() {
     });
   };
 
-  const ordersArray = Array.isArray(orders) ? orders : [];
-  const totalRevenue = ordersArray.reduce((sum, o) => sum + getTotalPrice(o), 0);
-
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* HEADER */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Admin Dashboard
-          </h1>
-          <p className="text-gray-600">Quản lý cửa hàng cây cảnh của bạn</p>
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              Admin Dashboard
+            </h1>
+            <p className="text-gray-600">Quản lý cửa hàng cây cảnh của bạn</p>
+          </div>
         </div>
 
         {/* Stats */}
@@ -1092,6 +1472,12 @@ export default function Dashboard() {
               <div className="text-2xl font-bold">156</div>
             </CardContent>
           </Card>
+        </div>
+
+        {/* ✅ BIỂU ĐỒ */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+          <RevenueChart orders={ordersArray} />
+          <TopProductsChart orders={ordersArray} products={products} />
         </div>
 
         {/* Tabs */}
@@ -1295,3 +1681,14 @@ export default function Dashboard() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
