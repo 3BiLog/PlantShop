@@ -1,4 +1,4 @@
-// src/pages/Profile.tsx
+// src/pages/Profile.tsx - FIXED VERSION
 import { useState, useEffect } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -32,12 +32,12 @@ interface Order {
   id: string;
   date: string;
   total: number;
-  status: "pending" | "processing" | "shipped" | "delivered";
+  status: string;
   items: number;
 }
 
 export default function Profile() {
-  const { user, logout } = useAuthStore();
+  const { user, token, logout } = useAuthStore();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -51,37 +51,90 @@ export default function Profile() {
     city: "",
   });
 
+  // CHỈ CÓ 1 useEffect DUY NHẤT
   useEffect(() => {
+    console.log("🔄 Profile useEffect running");
+    
     if (!user) {
       navigate("/login");
       return;
     }
 
-    // Load orders
+    let isMounted = true;
+    let timeoutId: ReturnType<typeof setTimeout>;
+
     const loadOrders = async () => {
       try {
-        const ordersData = await apiGet<any[]>("/api/orders");
-        const mappedOrders: Order[] = ordersData.map((o) => ({
-          id: String(o._id || o.id),
-          date: o.createdAt || new Date().toISOString(),
-          total: o.totalAmount || 0,
+        // Thêm delay nhỏ để tránh race condition
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        if (!isMounted) return;
+        
+        if (!token) {
+          console.log("⚠️ Token is missing, skipping API call");
+          return;
+        }
+
+        console.log("📞 Calling /api/orders/mine...");
+        const response = await apiGet<any>("/api/orders/mine");
+        
+        if (!isMounted) return;
+        
+        console.log("✅ Orders API response:", response);
+
+        let ordersArray: any[] = [];
+        
+        if (Array.isArray(response)) {
+          ordersArray = response;
+        } else if (response && Array.isArray(response.orders)) {
+          ordersArray = response.orders;
+        } else if (response && response.success && Array.isArray(response.orders)) {
+          ordersArray = response.orders;
+        } else if (response && response.data && Array.isArray(response.data)) {
+          ordersArray = response.data;
+        }
+        
+        console.log("📦 Parsed orders array:", ordersArray);
+        
+        if (!Array.isArray(ordersArray)) {
+          console.warn("⚠️ Orders data is not an array:", ordersArray);
+          ordersArray = [];
+        }
+        
+        const mappedOrders: Order[] = ordersArray.map((o: any) => ({
+          id: String(o._id || o.id || o.order_id || ""),
+          date: o.created_at || o.createdAt || new Date().toISOString(),
+          total: o.total_price || o.totalPrice || o.totalAmount || 0,
           status: o.status || "pending",
-          items: o.items?.length || 0,
+          items: Array.isArray(o.items) ? o.items.length : 0,
         }));
-        setOrders(mappedOrders);
-      } catch (err) {
-        console.error("Failed to load orders:", err);
+        
+        if (isMounted) {
+          setOrders(mappedOrders);
+        }
+      } catch (err: any) {
+        if (!isMounted) return;
+        
+        console.error("❌ Failed to load orders:", err);
         setOrders([]);
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
-    loadOrders();
-  }, [user, navigate]);
+    // Gọi loadOrders với delay
+    timeoutId = setTimeout(loadOrders, 50);
+
+    // Cleanup function
+    return () => {
+      isMounted = false;
+      clearTimeout(timeoutId);
+    };
+  }, [user, token, navigate]);
 
   const handleSave = () => {
-    // Save profile logic here
     setIsEditing(false);
   };
 
@@ -90,8 +143,8 @@ export default function Profile() {
     navigate("/");
   };
 
-  const getStatusConfig = (status: Order["status"]) => {
-    const configs = {
+  const getStatusConfig = (status: string) => {
+    const statusMap: Record<string, any> = {
       pending: {
         icon: Clock,
         label: "Chờ xử lý",
@@ -120,8 +173,43 @@ export default function Profile() {
         bgColor: "bg-green-50",
         borderColor: "border-green-200",
       },
+      confirmed: {
+        icon: Package,
+        label: "Đã xác nhận",
+        color: "text-blue-600",
+        bgColor: "bg-blue-50",
+        borderColor: "border-blue-200",
+      },
+      shipping: {
+        icon: Truck,
+        label: "Đang giao",
+        color: "text-purple-600",
+        bgColor: "bg-purple-50",
+        borderColor: "border-purple-200",
+      },
+      completed: {
+        icon: CheckCircle,
+        label: "Hoàn thành",
+        color: "text-green-600",
+        bgColor: "bg-green-50",
+        borderColor: "border-green-200",
+      },
+      canceled: {
+        icon: X,
+        label: "Đã hủy",
+        color: "text-red-600",
+        bgColor: "bg-red-50",
+        borderColor: "border-red-200",
+      },
     };
-    return configs[status];
+
+    return statusMap[status.toLowerCase()] || {
+      icon: Package,
+      label: status.charAt(0).toUpperCase() + status.slice(1),
+      color: "text-gray-600",
+      bgColor: "bg-gray-50",
+      borderColor: "border-gray-200",
+    };
   };
 
   const stats = [
@@ -135,14 +223,22 @@ export default function Profile() {
     {
       icon: Package,
       label: "Đang xử lý",
-      value: orders.filter((o) => o.status === "processing").length,
+      value: orders.filter((o) => 
+        o.status === "processing" || 
+        o.status === "confirmed" || 
+        o.status === "pending"
+      ).length,
       color: "text-blue-600",
       bgColor: "bg-blue-50",
     },
     {
       icon: CheckCircle,
       label: "Hoàn thành",
-      value: orders.filter((o) => o.status === "delivered").length,
+      value: orders.filter((o) => 
+        o.status === "delivered" || 
+        o.status === "completed" || 
+        o.status === "shipped"
+      ).length,
       color: "text-green-600",
       bgColor: "bg-green-50",
     },
@@ -154,6 +250,31 @@ export default function Profile() {
       bgColor: "bg-[#E8B4A0]/10",
     },
   ];
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-[#F7F5F3] to-[#FDFCFB]">
+        <Header />
+        <div className="flex items-center justify-center py-32">
+          <div className="text-center">
+            <Package className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+              Vui lòng đăng nhập
+            </h2>
+            <p className="text-gray-600 mb-6">
+              Bạn cần đăng nhập để xem trang cá nhân
+            </p>
+            <Button
+              onClick={() => navigate("/login")}
+              className="bg-gradient-to-r from-[#2D5A27] to-[#3a7030]"
+            >
+              Đăng nhập ngay
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#F7F5F3] to-[#FDFCFB] animate-in fade-in duration-400">
@@ -369,6 +490,11 @@ export default function Profile() {
                 <CardTitle className="text-2xl font-bold text-gray-900">
                   Lịch sử đơn hàng
                 </CardTitle>
+                {user?.role === 'admin' && (
+                  <p className="text-sm text-gray-600">
+                    Đơn hàng của bạn • Để xem tất cả đơn hàng, hãy vào <a href="/admin/dashboard" className="text-[#2D5A27] font-medium hover:underline">Dashboard</a>
+                  </p>
+                )}
               </CardHeader>
               <CardContent>
                 {loading ? (

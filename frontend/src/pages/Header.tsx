@@ -1,7 +1,7 @@
 "use client"
 
-// src/pages/Header.tsx
-import { Home, ShoppingBag, Package, ShoppingCart, User, LogOut, Settings, Mail, Menu, X } from "lucide-react"
+// src/pages/Header.tsx - ADMIN CÓ PROFILE
+import { Home, ShoppingBag, Package, ShoppingCart, User, LogOut, Settings, Mail, Menu, X, LayoutDashboard } from "lucide-react"
 import { Link, useNavigate, useLocation } from "react-router-dom"
 import { useAuthStore } from "../lib/store"
 import { Button } from "../components/ui/button"
@@ -154,15 +154,21 @@ export default function Header() {
                       {isAdmin && (
                         <>
                           <DropdownMenuItem asChild className="hover:bg-[hsl(var(--secondary)/0.5)] cursor-pointer px-4 py-2">
+                            <Link to="/profile" className="flex items-center text-[hsl(var(--foreground))] hover:text-[hsl(var(--primary))] transition-colors">
+                              <User className="mr-3 h-4 w-4" />
+                              Hồ sơ cá nhân
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild className="hover:bg-[hsl(var(--secondary)/0.5)] cursor-pointer px-4 py-2">
                             <Link to="/admin/dashboard" className="flex items-center text-[hsl(var(--foreground))] hover:text-[hsl(var(--primary))] transition-colors">
-                              <Settings className="mr-3 h-4 w-4" />
-                              Quản lý Dashboard
+                              <LayoutDashboard className="mr-3 h-4 w-4" />
+                              Dashboard
                             </Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem asChild className="hover:bg-[hsl(var(--secondary)/0.5)] cursor-pointer px-4 py-2">
                             <Link to="/orders" className="flex items-center text-[hsl(var(--foreground))] hover:text-[hsl(var(--primary))] transition-colors">
                               <Package className="mr-3 h-4 w-4" />
-                              Xem đơn hàng
+                              Quản lý đơn hàng
                             </Link>
                           </DropdownMenuItem>
                           <DropdownMenuSeparator className="bg-[hsl(var(--border))]" />
@@ -257,6 +263,32 @@ export default function Header() {
                   <span>{item.label}</span>
                 </Link>
               ))}
+              
+              {/* Mobile menu - Profile link */}
+              {isLoggedIn && (
+                <>
+                  <div className="h-px bg-[hsl(var(--border))] my-2" />
+                  <Link
+                    to="/profile"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 px-4 py-3 text-base font-medium rounded-lg text-[hsl(var(--foreground))] hover:bg-[hsl(var(--secondary)/0.5)] transition-all duration-200"
+                  >
+                    <User className="h-5 w-5" />
+                    <span>Hồ sơ cá nhân</span>
+                  </Link>
+                  
+                  {isAdmin && (
+                    <Link
+                      to="/admin/dashboard"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 text-base font-medium rounded-lg text-[hsl(var(--foreground))] hover:bg-[hsl(var(--secondary)/0.5)] transition-all duration-200"
+                    >
+                      <LayoutDashboard className="h-5 w-5" />
+                      <span>Dashboard</span>
+                    </Link>
+                  )}
+                </>
+              )}
             </div>
           </div>
         </div>

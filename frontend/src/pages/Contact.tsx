@@ -60,7 +60,7 @@ export default function Contact() {
       name: "Ngô Phạm Viết Long",
       role: "Frontend Developer & UI/UX Designer",
       bio: "Chuyên gia về React, TypeScript và thiết kế giao diện người dùng. Đam mê tạo ra những trải nghiệm web đẹp mắt và thân thiện với người dùng.",
-      avatar: "/images/imgAdmin/24IT150.jpg",
+      avatar: "/public/24IT150.jpg",
       email: "longnpv.24it@vku.udn.vn",
       github: "https://github.com/3BiLog",
       linkedin: "https://linkedin.com/in/npvlong0509",
@@ -71,7 +71,7 @@ export default function Contact() {
       name: "Nguyễn Công Tuệ Khang",
       role: "Full-stack Developer & Plant Expert",
       bio: "Kỹ sư phần mềm với kinh nghiệm về backend development và kiến thức sâu về cây cảnh. Đảm bảo website hoạt động mượt mà và cung cấp thông tin chính xác về thực vật.",
-      avatar: "/images/imgAdmin/AvtKhang.jpg",
+      avatar: "/public/AvtKhang.jpg",
       email: "khangnct.24it@vku.udn.vn",
       github: "https://github.com/KhangNguyenCongTuan",
       linkedin: "https://www.linkedin.com/in/khangnct/",
@@ -103,12 +103,12 @@ export default function Contact() {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-green-50">
+    <div className="min-h-screen bg-[#F7F5F3]">
       <Header />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="text-center mb-20 animate-fade-in-up">
-          <h1 className="text-5xl lg:text-6xl font-bold bg-gradient-to-r from-green-600 via-emerald-600 to-green-600 bg-clip-text text-transparent mb-6 leading-tight">
+          <h1 className="text-5xl lg:text-6xl font-bold bg-gradient-to-r from-[#2D5A27] via-[#1e3d1a] to-[#2D5A27] bg-clip-text text-transparent mb-6 leading-tight">
             Chúng tôi luôn sẵn sàng lắng nghe
           </h1>
 
@@ -121,12 +121,12 @@ export default function Contact() {
             {trustIndicators.map((indicator, idx) => (
               <div
                 key={idx}
-                className="flex flex-col items-center p-6 bg-white rounded-2xl shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+                className="flex flex-col items-center p-6 bg-white rounded-2xl shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-1 border-2 border-transparent hover:border-[#E8B4A0]"
               >
-                <div className="p-3 bg-gradient-to-br from-green-100 to-emerald-100 rounded-full mb-3">
-                  <indicator.icon className="h-6 w-6 text-green-600" />
+                <div className="p-3 bg-gradient-to-br from-[#2D5A27] to-[#1e3d1a] rounded-full mb-3">
+                  <indicator.icon className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="font-bold text-gray-900 mb-1">
+                <h3 className="font-bold text-[#2D5A27] mb-1">
                   {indicator.label}
                 </h3>
                 <p className="text-sm text-gray-600">{indicator.description}</p>
@@ -137,31 +137,31 @@ export default function Contact() {
 
         {/* Team Members */}
         <div className="mb-20">
-          <h2 className="text-4xl font-bold text-center text-gray-900 mb-4">
+          <h2 className="text-4xl font-bold text-center text-[#2D5A27] mb-4">
             Đội ngũ phát triển
           </h2>
-          <div className="h-1 w-20 bg-gradient-to-r from-green-600 to-emerald-600 rounded-full mx-auto mb-12"></div>
+          <div className="h-1 w-20 bg-gradient-to-r from-[#E8B4A0] to-[#d89a80] rounded-full mx-auto mb-12"></div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
             {teamMembers.map((member, idx) => (
               <Card
                 key={member.id}
-                className="overflow-hidden hover:shadow-2xl transition-all duration-500 rounded-3xl border-0 shadow-lg hover:-translate-y-1 animate-fade-in-up"
+                className="overflow-hidden hover:shadow-2xl transition-all duration-500 rounded-3xl border-2 border-[#2D5A27]/10 shadow-lg hover:-translate-y-1 hover:border-[#E8B4A0] animate-fade-in-up bg-white"
                 style={{ animationDelay: `${idx * 100}ms` }}
               >
                 <CardContent className="p-8">
                   <div className="flex items-start space-x-6">
                     <div className="relative flex-shrink-0">
                       <img
-                        src={member.avatar || "/placeholder.svg"}
+                        src={member.avatar || "/images/Avatar.jpg"}
                         alt={member.name}
-                        className="w-28 h-28 rounded-2xl object-cover border-4 border-green-200 shadow-lg"
+                        className="w-28 h-28 rounded-2xl object-cover border-4 border-[#E8B4A0] shadow-lg"
                       />
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-2xl font-bold text-gray-900 mb-1">
+                      <h3 className="text-2xl font-bold text-[#2D5A27] mb-1">
                         {member.name}
                       </h3>
-                      <p className="text-green-600 font-semibold mb-3 text-lg">
+                      <p className="text-[#E8B4A0] font-semibold mb-3 text-lg">
                         {member.role}
                       </p>
                       <p className="text-gray-700 mb-5 leading-relaxed">
@@ -169,14 +169,14 @@ export default function Contact() {
                       </p>
 
                       <div className="mb-5">
-                        <p className="text-sm font-bold text-gray-900 mb-3">
+                        <p className="text-sm font-bold text-[#2D5A27] mb-3">
                           Chuyên môn:
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {member.specialties.map((specialty, index) => (
                             <span
                               key={index}
-                              className="px-4 py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-700 text-xs font-bold rounded-full shadow-sm"
+                              className="px-4 py-2 bg-gradient-to-r from-[#F7F5F3] to-[#E8B4A0]/20 text-[#2D5A27] text-xs font-bold rounded-full shadow-sm border border-[#E8B4A0]/30"
                             >
                               {specialty}
                             </span>
@@ -184,12 +184,12 @@ export default function Contact() {
                         </div>
                       </div>
 
-                      <div className="space-y-3 pt-4 border-t border-gray-200">
+                      <div className="space-y-3 pt-4 border-t border-[#E8B4A0]/30">
                         <div className="flex items-center space-x-2 text-gray-700">
-                          <Mail className="h-5 w-5 text-green-600" />
+                          <Mail className="h-5 w-5 text-[#E8B4A0]" />
                           <a
                             href={`mailto:${member.email}`}
-                            className="hover:text-green-600 transition-colors font-medium"
+                            className="hover:text-[#2D5A27] transition-colors font-medium"
                           >
                             {member.email}
                           </a>
@@ -199,7 +199,7 @@ export default function Contact() {
                             href={member.github}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center space-x-1 text-gray-700 hover:text-green-600 transition-colors font-medium"
+                            className="flex items-center space-x-1 text-gray-700 hover:text-[#2D5A27] transition-colors font-medium"
                           >
                             <Github className="h-5 w-5" />
                             <span>GitHub</span>
@@ -208,7 +208,7 @@ export default function Contact() {
                             href={member.linkedin}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center space-x-1 text-gray-700 hover:text-green-600 transition-colors font-medium"
+                            className="flex items-center space-x-1 text-gray-700 hover:text-[#2D5A27] transition-colors font-medium"
                           >
                             <Linkedin className="h-5 w-5" />
                             <span>LinkedIn</span>
@@ -225,8 +225,8 @@ export default function Contact() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
           <div className="animate-fade-in-up">
-            <Card className="rounded-3xl shadow-xl border-0 h-full">
-              <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-3xl pb-8">
+            <Card className="rounded-3xl shadow-xl border-2 border-[#2D5A27]/10 h-full bg-white">
+              <CardHeader className="bg-gradient-to-r from-[#2D5A27] to-[#1e3d1a] text-white rounded-t-3xl pb-8">
                 <CardTitle className="flex items-center space-x-3 text-2xl">
                   <MessageSquare className="h-6 w-6" />
                   <span>Gửi góp ý cho chúng tôi</span>
@@ -234,9 +234,9 @@ export default function Contact() {
               </CardHeader>
               <CardContent className="p-8">
                 {isSubmitted ? (
-                  <Alert className="border-green-200 bg-green-50 rounded-xl">
-                    <CheckCircle className="h-5 w-5 text-green-600" />
-                    <AlertDescription className="text-green-700 font-medium text-base">
+                  <Alert className="border-[#2D5A27] bg-[#F7F5F3] rounded-xl">
+                    <CheckCircle className="h-5 w-5 text-[#2D5A27]" />
+                    <AlertDescription className="text-[#2D5A27] font-medium text-base">
                       Cảm ơn bạn đã gửi góp ý! Chúng tôi sẽ phản hồi trong vòng
                       24 giờ.
                     </AlertDescription>
@@ -245,7 +245,7 @@ export default function Contact() {
                   <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                       <div>
-                        <Label htmlFor="name" className="text-base font-bold">
+                        <Label htmlFor="name" className="text-base font-bold text-[#2D5A27]">
                           Họ và tên
                         </Label>
                         <div className="relative mt-2">
@@ -258,14 +258,14 @@ export default function Contact() {
                             onChange={(e) =>
                               setFormData({ ...formData, name: e.target.value })
                             }
-                            className="pl-12 h-12 border-2 focus:border-green-500 rounded-xl"
+                            className="pl-12 h-12 border-2 focus:border-[#E8B4A0] focus:ring-2 focus:ring-[#E8B4A0]/20 rounded-xl"
                             required
                           />
                         </div>
                       </div>
 
                       <div>
-                        <Label htmlFor="email" className="text-base font-bold">
+                        <Label htmlFor="email" className="text-base font-bold text-[#2D5A27]">
                           Email
                         </Label>
                         <div className="relative mt-2">
@@ -281,7 +281,7 @@ export default function Contact() {
                                 email: e.target.value,
                               })
                             }
-                            className="pl-12 h-12 border-2 focus:border-green-500 rounded-xl"
+                            className="pl-12 h-12 border-2 focus:border-[#E8B4A0] focus:ring-2 focus:ring-[#E8B4A0]/20 rounded-xl"
                             required
                           />
                         </div>
@@ -289,7 +289,7 @@ export default function Contact() {
                     </div>
 
                     <div>
-                      <Label htmlFor="subject" className="text-base font-bold">
+                      <Label htmlFor="subject" className="text-base font-bold text-[#2D5A27]">
                         Chủ đề
                       </Label>
                       <Input
@@ -300,12 +300,12 @@ export default function Contact() {
                         onChange={(e) =>
                           setFormData({ ...formData, subject: e.target.value })
                         }
-                        className="mt-2 h-12 border-2 focus:border-green-500 rounded-xl"
+                        className="mt-2 h-12 border-2 focus:border-[#E8B4A0] focus:ring-2 focus:ring-[#E8B4A0]/20 rounded-xl"
                       />
                     </div>
 
                     <div>
-                      <Label htmlFor="message" className="text-base font-bold">
+                      <Label htmlFor="message" className="text-base font-bold text-[#2D5A27]">
                         Nội dung
                       </Label>
                       <Textarea
@@ -315,14 +315,14 @@ export default function Contact() {
                         onChange={(e) =>
                           setFormData({ ...formData, message: e.target.value })
                         }
-                        className="mt-2 min-h-[150px] border-2 focus:border-green-500 rounded-xl"
+                        className="mt-2 min-h-[150px] border-2 focus:border-[#E8B4A0] focus:ring-2 focus:ring-[#E8B4A0]/20 rounded-xl"
                         required
                       />
                     </div>
 
                     <Button
                       type="submit"
-                      className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 h-12 text-lg font-bold rounded-xl shadow-lg"
+                      className="w-full bg-gradient-to-r from-[#2D5A27] to-[#1e3d1a] hover:from-[#1e3d1a] hover:to-[#2D5A27] h-12 text-lg font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
                       disabled={isLoading}
                     >
                       {isLoading ? (
@@ -341,28 +341,28 @@ export default function Contact() {
           </div>
 
           <div className="space-y-8 animate-fade-in-up">
-            <Card className="rounded-3xl shadow-xl border-0">
-              <CardHeader className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-t-3xl pb-6">
-                <CardTitle className="text-2xl">Thông tin liên hệ</CardTitle>
+            <Card className="rounded-3xl shadow-xl border-2 border-[#2D5A27]/10 bg-white">
+              <CardHeader className="bg-gradient-to-br from-[#F7F5F3] to-[#E8B4A0]/20 rounded-t-3xl pb-6">
+                <CardTitle className="text-2xl text-[#2D5A27]">Thông tin liên hệ</CardTitle>
               </CardHeader>
               <CardContent className="p-8 space-y-8">
                 <div className="flex items-start space-x-5">
-                  <div className="bg-gradient-to-br from-green-600 to-emerald-600 p-4 rounded-2xl flex-shrink-0">
+                  <div className="bg-gradient-to-br from-[#2D5A27] to-[#1e3d1a] p-4 rounded-2xl flex-shrink-0">
                     <Mail className="h-6 w-6 text-white" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-gray-900 text-lg">Email</h3>
+                    <h3 className="font-bold text-[#2D5A27] text-lg">Email</h3>
                     <p className="text-gray-700 mt-2">hello@plantshop.com</p>
                     <p className="text-gray-700">support@plantshop.com</p>
                   </div>
                 </div>
 
                 <div className="flex items-start space-x-5">
-                  <div className="bg-gradient-to-br from-green-600 to-emerald-600 p-4 rounded-2xl flex-shrink-0">
+                  <div className="bg-gradient-to-br from-[#E8B4A0] to-[#d89a80] p-4 rounded-2xl flex-shrink-0">
                     <Phone className="h-6 w-6 text-white" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-gray-900 text-lg">
+                    <h3 className="font-bold text-[#2D5A27] text-lg">
                       Điện thoại
                     </h3>
                     <p className="text-gray-700 mt-2">+84 123 456 789</p>
@@ -371,11 +371,11 @@ export default function Contact() {
                 </div>
 
                 <div className="flex items-start space-x-5">
-                  <div className="bg-gradient-to-br from-green-600 to-emerald-600 p-4 rounded-2xl flex-shrink-0">
+                  <div className="bg-gradient-to-br from-[#2D5A27] to-[#1e3d1a] p-4 rounded-2xl flex-shrink-0">
                     <MapPin className="h-6 w-6 text-white" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-gray-900 text-lg">Địa chỉ</h3>
+                    <h3 className="font-bold text-[#2D5A27] text-lg">Địa chỉ</h3>
                     <p className="text-gray-700 mt-2">
                       123 Đường Cây Xanh
                       <br />
@@ -388,27 +388,27 @@ export default function Contact() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-3xl shadow-xl border-0">
-              <CardHeader className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-t-3xl pb-6">
-                <CardTitle className="text-2xl">Giờ làm việc</CardTitle>
+            <Card className="rounded-3xl shadow-xl border-2 border-[#2D5A27]/10 bg-white">
+              <CardHeader className="bg-gradient-to-br from-[#F7F5F3] to-[#E8B4A0]/20 rounded-t-3xl pb-6">
+                <CardTitle className="text-2xl text-[#2D5A27]">Giờ làm việc</CardTitle>
               </CardHeader>
               <CardContent className="p-8">
                 <div className="space-y-4 text-gray-700">
-                  <div className="flex justify-between pb-4 border-b border-gray-200">
-                    <span className="font-bold">Thứ 2 - Thứ 6:</span>
-                    <span className="font-semibold text-green-600">
+                  <div className="flex justify-between pb-4 border-b border-[#E8B4A0]/30">
+                    <span className="font-bold text-[#2D5A27]">Thứ 2 - Thứ 6:</span>
+                    <span className="font-semibold text-[#E8B4A0]">
                       8:00 - 18:00
                     </span>
                   </div>
-                  <div className="flex justify-between pb-4 border-b border-gray-200">
-                    <span className="font-bold">Thứ 7:</span>
-                    <span className="font-semibold text-green-600">
+                  <div className="flex justify-between pb-4 border-b border-[#E8B4A0]/30">
+                    <span className="font-bold text-[#2D5A27]">Thứ 7:</span>
+                    <span className="font-semibold text-[#E8B4A0]">
                       9:00 - 17:00
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="font-bold">Chủ nhật:</span>
-                    <span className="font-semibold text-green-600">
+                    <span className="font-bold text-[#2D5A27]">Chủ nhật:</span>
+                    <span className="font-semibold text-[#E8B4A0]">
                       10:00 - 16:00
                     </span>
                   </div>
@@ -420,14 +420,14 @@ export default function Contact() {
 
         {/* FAQ Section */}
         <div className="mt-20">
-          <h2 className="text-4xl font-bold text-center text-gray-900 mb-4">
+          <h2 className="text-4xl font-bold text-center text-[#2D5A27] mb-4">
             Câu hỏi thường gặp
           </h2>
-          <div className="h-1 w-20 bg-gradient-to-r from-green-600 to-emerald-600 rounded-full mx-auto mb-12"></div>
+          <div className="h-1 w-20 bg-gradient-to-r from-[#E8B4A0] to-[#d89a80] rounded-full mx-auto mb-12"></div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <Card className="rounded-2xl shadow-lg hover:shadow-xl transition-all border-0 hover:-translate-y-1">
+            <Card className="rounded-2xl shadow-lg hover:shadow-xl transition-all border-2 border-[#2D5A27]/10 hover:border-[#E8B4A0] hover:-translate-y-1 bg-white">
               <CardContent className="p-8">
-                <h3 className="font-bold text-lg mb-4 text-gray-900">
+                <h3 className="font-bold text-lg mb-4 text-[#2D5A27]">
                   Làm thế nào để chăm sóc cây sau khi mua?
                 </h3>
                 <p className="text-gray-700 leading-relaxed">
@@ -437,9 +437,9 @@ export default function Contact() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl shadow-lg hover:shadow-xl transition-all border-0 hover:-translate-y-1">
+            <Card className="rounded-2xl shadow-lg hover:shadow-xl transition-all border-2 border-[#2D5A27]/10 hover:border-[#E8B4A0] hover:-translate-y-1 bg-white">
               <CardContent className="p-8">
-                <h3 className="font-bold text-lg mb-4 text-gray-900">
+                <h3 className="font-bold text-lg mb-4 text-[#2D5A27]">
                   Thời gian giao hàng là bao lâu?
                 </h3>
                 <p className="text-gray-700 leading-relaxed">
@@ -449,9 +449,9 @@ export default function Contact() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl shadow-lg hover:shadow-xl transition-all border-0 hover:-translate-y-1">
+            <Card className="rounded-2xl shadow-lg hover:shadow-xl transition-all border-2 border-[#2D5A27]/10 hover:border-[#E8B4A0] hover:-translate-y-1 bg-white">
               <CardContent className="p-8">
-                <h3 className="font-bold text-lg mb-4 text-gray-900">
+                <h3 className="font-bold text-lg mb-4 text-[#2D5A27]">
                   Có chính sách đổi trả không?
                 </h3>
                 <p className="text-gray-700 leading-relaxed">
@@ -461,9 +461,9 @@ export default function Contact() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl shadow-lg hover:shadow-xl transition-all border-0 hover:-translate-y-1">
+            <Card className="rounded-2xl shadow-lg hover:shadow-xl transition-all border-2 border-[#2D5A27]/10 hover:border-[#E8B4A0] hover:-translate-y-1 bg-white">
               <CardContent className="p-8">
-                <h3 className="font-bold text-lg mb-4 text-gray-900">
+                <h3 className="font-bold text-lg mb-4 text-[#2D5A27]">
                   Có dịch vụ tư vấn miễn phí không?
                 </h3>
                 <p className="text-gray-700 leading-relaxed">

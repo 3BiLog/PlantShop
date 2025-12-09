@@ -160,7 +160,7 @@ export default function Orders() {
           <h2 className="text-3xl font-bold text-gray-900 mb-4">
             Vui lòng đăng nhập
           </h2>
-          <p className="text-lg text-gray-600 mb-8">
+          <p className="text-lg text-gradient mb-8">
             Bạn cần đăng nhập để xem lịch sử đơn hàng
           </p>
           <Link to="/login">
@@ -179,7 +179,7 @@ export default function Orders() {
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="mb-10">
-          <h1 className="text-4xl font-bold text-gray-900 mb-3">
+          <h1 className="text-4xl font-bold text-gradient mb-3">
             Lịch sử đơn hàng
           </h1>
           <p className="text-lg text-gray-600">

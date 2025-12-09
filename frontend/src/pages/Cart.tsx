@@ -282,7 +282,7 @@ export default function Cart() {
           <span>Tiếp tục mua sắm</span>
         </Link>
 
-        <h1 className="text-4xl font-bold mb-8">Giỏ hàng của bạn</h1>
+        <h1 className="text-4xl font-bold mb-8 text-gradient">Giỏ hàng của bạn</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Cart Items */}
