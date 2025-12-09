@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../components/ui/select";
-import { ShoppingCart, Heart, Star, Search, Filter, Grid3X3, List, Sparkles } from "lucide-react";
+import { ShoppingCart, Heart, Star, Search, Filter, Grid3X3, List, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiGet, apiPost, getImageUrl } from "../lib/utils";
 import { useAuthStore, useCartStore } from "../lib/store";
@@ -46,6 +46,9 @@ const categoriesList = [
   { id: 8, name: "Cây lọc không khí", icon: "💨" },
 ];
 
+// Số sản phẩm mỗi trang - 3 hàng x 4 cột = 12 sản phẩm
+const ITEMS_PER_PAGE = 12;
+
 export default function Shop() {
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get("category") || "All";
@@ -56,6 +59,10 @@ export default function Shop() {
   const [products, setProducts] = useState<Plant[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  
+  // State phân trang
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(ITEMS_PER_PAGE);
 
   const { addItem, removeItem } = useCartStore();
   const { token } = useAuthStore();
@@ -91,6 +98,11 @@ export default function Shop() {
     loadProducts();
   }, []);
 
+  // Reset về trang 1 khi thay đổi filter
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedCategory, sortBy]);
+
   const filteredAndSortedPlants = useMemo(() => {
     let filtered = products;
 
@@ -121,6 +133,17 @@ export default function Shop() {
 
     return sorted;
   }, [products, searchTerm, selectedCategory, sortBy]);
+
+  // Tính toán phân trang
+  const totalResults = filteredAndSortedPlants.length;
+  const totalPages = Math.ceil(totalResults / itemsPerPage);
+  
+  // Lấy sản phẩm cho trang hiện tại
+  const paginatedPlants = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    return filteredAndSortedPlants.slice(startIndex, endIndex);
+  }, [filteredAndSortedPlants, currentPage, itemsPerPage]);
 
   const categories = useMemo(() => {
     return ["All", ...Array.from(new Set(products.map((p) => p.category)))];
@@ -155,7 +178,30 @@ export default function Shop() {
     }
   };
 
-  const totalResults = filteredAndSortedPlants.length;
+  // Hàm xử lý chuyển trang
+  const handlePrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  // Hàm xử lý nút "Xóa tất cả bộ lọc"
+  const handleClearFilters = () => {
+    setSearchTerm("");
+    setSelectedCategory("All");
+    setSortBy("name");
+    setCurrentPage(1);
+  };
 
   return (
     <div className="min-h-screen bg-[hsl(var(--background))]">
@@ -224,6 +270,9 @@ export default function Shop() {
                   {selectedCategory}
                 </Badge>
               )}
+              <span className="text-sm font-medium text-[hsl(var(--primary))]">
+                Trang {currentPage} / {totalPages}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <Button
@@ -249,7 +298,7 @@ export default function Shop() {
         {/* Enhanced Loading skeleton */}
         {loading && (
           <div className={`grid gap-8 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'}`}>
-            {[...Array(8)].map((_, i) => (
+            {[...Array(ITEMS_PER_PAGE)].map((_, i) => (
               <Card key={i} className="animate-pulse glass">
                 <CardHeader className="p-0">
                   <div className="loading-skeleton h-64 rounded-t-2xl" />
@@ -266,93 +315,156 @@ export default function Shop() {
 
         {/* Enhanced Product Grid/List */}
         {!loading && totalResults > 0 && (
-          <div className={`grid gap-8 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'}`}>
-            {filteredAndSortedPlants.map((plant, idx) => (
-              <Card
-                key={plant.id}
-                className={`group card-hover rounded-2xl overflow-hidden border-0 shadow-lg glass animate-fade-in-up ${
-                  viewMode === 'list' ? 'flex flex-row h-48' : 'h-full flex-col'
-                }`}
-                style={{ animationDelay: `${idx * 50}ms` }}
-              >
-                <CardHeader className={`p-0 relative overflow-hidden ${viewMode === 'list' ? 'w-48 flex-shrink-0' : 'h-64'}`}>
-                  <Link to={`/product/${plant.id}`}>
-                    <div className="overflow-hidden h-full">
-                      <ImageWithFallback
-                        src={plant.image}
-                        alt={plant.name}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
-                    </div>
-                  </Link>
-                  {plant.featured && (
-                    <Badge className="absolute top-4 left-4 gradient-primary text-white font-bold px-3 py-1 shadow-lg">
-                      <Sparkles className="h-3 w-3 mr-1" />
-                      Nổi bật
-                    </Badge>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="absolute top-4 right-4 glass hover:bg-white/90 shadow-lg rounded-full h-10 w-10 transition-all duration-300 hover:scale-110"
-                  >
-                    <Heart className="h-4 w-4 text-[hsl(var(--accent))] hover:fill-current transition-all" />
-                  </Button>
-                </CardHeader>
-
-                <div className="flex flex-col flex-1">
-                  <CardContent className="p-6 flex-1">
-                    <div className="flex justify-between items-start mb-3 gap-2">
-                      <Link
-                        to={`/product/${plant.id}`}
-                        className="hover:text-[hsl(var(--primary))] transition-colors flex-1"
-                      >
-                        <CardTitle className="text-xl font-bold line-clamp-2 group-hover:text-[hsl(var(--primary))] transition-colors">
-                          {plant.name}
-                        </CardTitle>
-                      </Link>
-                      <div className="flex items-center gap-1 bg-yellow-50 px-2.5 py-1 rounded-lg flex-shrink-0">
-                        <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                        <span className="text-xs font-semibold text-yellow-700">4.8</span>
+          <>
+            <div className={`grid gap-8 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'}`}>
+              {paginatedPlants.map((plant, idx) => (
+                <Card
+                  key={plant.id}
+                  className={`group card-hover rounded-2xl overflow-hidden border-0 shadow-lg glass animate-fade-in-up ${
+                    viewMode === 'list' ? 'flex flex-row h-48' : 'h-full flex-col'
+                  }`}
+                  style={{ animationDelay: `${idx * 50}ms` }}
+                >
+                  <CardHeader className={`p-0 relative overflow-hidden ${viewMode === 'list' ? 'w-48 flex-shrink-0' : 'h-64'}`}>
+                    <Link to={`/product/${plant.id}`}>
+                      <div className="overflow-hidden h-full">
+                        <ImageWithFallback
+                          src={plant.image}
+                          alt={plant.name}
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        />
                       </div>
-                    </div>
-
-                    <p className="text-[hsl(var(--muted-foreground))] text-sm line-clamp-2 mb-4">
-                      {plant.description}
-                    </p>
-
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="text-2xl font-bold text-[hsl(var(--primary))]">
-                        {plant.price.toLocaleString()}đ
-                      </span>
-                      <Badge variant="secondary" className="text-sm px-3 py-1 bg-[hsl(var(--secondary))]">
-                        {plant.category}
-                      </Badge>
-                    </div>
-                  </CardContent>
-
-                  <CardFooter className="p-6 pt-0 flex gap-3">
-                    <Link to={`/product/${plant.id}`} className="flex-1">
-                      <Button
-                        variant="outline"
-                        className="w-full h-12 text-base font-medium border-[hsl(var(--primary))] text-[hsl(var(--primary))] hover:bg-[hsl(var(--primary))]/5 transition-all duration-300 hover:scale-105"
-                      >
-                        Xem chi tiết
-                      </Button>
                     </Link>
+                    {plant.featured && (
+                      <Badge className="absolute top-4 left-4 gradient-primary text-white font-bold px-3 py-1 shadow-lg">
+                        <Sparkles className="h-3 w-3 mr-1" />
+                        Nổi bật
+                      </Badge>
+                    )}
                     <Button
-                      onClick={() => handleAddToCart(plant)}
-                      disabled={!plant.inStock}
+                      variant="ghost"
                       size="icon"
-                      className="h-12 w-12 btn-primary disabled:opacity-50 hover:scale-110 transition-all duration-300"
+                      className="absolute top-4 right-4 glass hover:bg-white/90 shadow-lg rounded-full h-10 w-10 transition-all duration-300 hover:scale-110"
                     >
-                      <ShoppingCart className="h-6 w-6" />
+                      <Heart className="h-4 w-4 text-[hsl(var(--accent))] hover:fill-current transition-all" />
                     </Button>
-                  </CardFooter>
+                  </CardHeader>
+
+                  <div className="flex flex-col flex-1">
+                    <CardContent className="p-6 flex-1">
+                      <div className="flex justify-between items-start mb-3 gap-2">
+                        <Link
+                          to={`/product/${plant.id}`}
+                          className="hover:text-[hsl(var(--primary))] transition-colors flex-1"
+                        >
+                          <CardTitle className="text-xl font-bold line-clamp-2 group-hover:text-[hsl(var(--primary))] transition-colors">
+                            {plant.name}
+                          </CardTitle>
+                        </Link>
+                        <div className="flex items-center gap-1 bg-yellow-50 px-2.5 py-1 rounded-lg flex-shrink-0">
+                          <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                          <span className="text-xs font-semibold text-yellow-700">4.8</span>
+                        </div>
+                      </div>
+
+                      <p className="text-[hsl(var(--muted-foreground))] text-sm line-clamp-2 mb-4">
+                        {plant.description}
+                      </p>
+
+                      <div className="flex items-center justify-between mb-4">
+                        <span className="text-2xl font-bold text-[hsl(var(--primary))]">
+                          {plant.price.toLocaleString()}đ
+                        </span>
+                        <Badge variant="secondary" className="text-sm px-3 py-1 bg-[hsl(var(--secondary))]">
+                          {plant.category}
+                        </Badge>
+                      </div>
+                    </CardContent>
+
+                    <CardFooter className="p-6 pt-0 flex gap-3">
+                      <Link to={`/product/${plant.id}`} className="flex-1">
+                        <Button
+                          variant="outline"
+                          className="w-full h-12 text-base font-medium border-[hsl(var(--primary))] text-[hsl(var(--primary))] hover:bg-[hsl(var(--primary))]/5 transition-all duration-300 hover:scale-105"
+                        >
+                          Xem chi tiết
+                        </Button>
+                      </Link>
+                      <Button
+                        onClick={() => handleAddToCart(plant)}
+                        disabled={!plant.inStock}
+                        size="icon"
+                        className="h-12 w-12 btn-primary disabled:opacity-50 hover:scale-110 transition-all duration-300"
+                      >
+                        <ShoppingCart className="h-6 w-6" />
+                      </Button>
+                    </CardFooter>
+                  </div>
+                </Card>
+              ))}
+            </div>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-6 mt-12">
+                <Button
+                  onClick={handlePrevPage}
+                  disabled={currentPage === 1}
+                  variant="outline"
+                  className="border-[hsl(var(--primary))] text-[hsl(var(--primary))] hover:bg-[hsl(var(--primary))]/5 disabled:opacity-50 disabled:cursor-not-allowed bg-transparent transition-all duration-300 flex items-center gap-2"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Trước
+                </Button>
+
+                <div className="flex gap-2">
+                  {Array.from({ length: totalPages }).map((_, idx) => {
+                    const pageNum = idx + 1;
+                    // Hiển thị tối đa 7 nút trang
+                    const showPage = 
+                      pageNum === 1 || 
+                      pageNum === totalPages ||
+                      (pageNum >= currentPage - 1 && pageNum <= currentPage + 1) ||
+                      (currentPage <= 3 && pageNum <= 5) ||
+                      (currentPage >= totalPages - 2 && pageNum >= totalPages - 4);
+
+                    if (!showPage) {
+                      if (
+                        (pageNum === currentPage - 2 && currentPage > 3) ||
+                        (pageNum === currentPage + 2 && currentPage < totalPages - 2)
+                      ) {
+                        return <span key={idx} className="w-10 h-10 flex items-center justify-center">...</span>;
+                      }
+                      return null;
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => handlePageChange(pageNum)}
+                        className={`w-10 h-10 rounded-lg font-semibold transition-all duration-300 flex items-center justify-center ${
+                          currentPage === pageNum
+                            ? "btn-primary shadow-lg scale-110"
+                            : "border border-[hsl(var(--border))] text-[hsl(var(--foreground))] hover:border-[hsl(var(--primary))] hover:scale-105"
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
                 </div>
-              </Card>
-            ))}
-          </div>
+
+                <Button
+                  onClick={handleNextPage}
+                  disabled={currentPage === totalPages}
+                  className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 flex items-center gap-2"
+                >
+                  Tiếp
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </>
         )}
 
         {/* Enhanced No Results */}
@@ -372,11 +484,7 @@ export default function Shop() {
             </p>
             <Button
               size="lg"
-              onClick={() => {
-                setSearchTerm("");
-                setSelectedCategory("All");
-                setSortBy("name");
-              }}
+              onClick={handleClearFilters}
               className="btn-primary h-14 px-10 text-lg hover:scale-105 transition-all duration-300"
             >
               <Filter className="mr-2 h-5 w-5" />

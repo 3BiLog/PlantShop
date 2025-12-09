@@ -1,4 +1,4 @@
-// frontend/src/lib/store.ts - COMPLETE VERSION với Cart
+// frontend/src/lib/store.ts - COMPLETE VERSION với Cart và updateUser
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -31,11 +31,12 @@ interface AuthState {
   register: (email: string, password: string, name: string) => Promise<boolean>;
   setAuth: (user: User, token: string) => void;
   logout: () => void;
+  updateUser: (userData: Partial<User>) => void; // NEW
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       token: null,
 
@@ -133,6 +134,14 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         set({ user: null, token: null });
+      },
+
+      // NEW: Hàm cập nhật thông tin user
+      updateUser: (userData: Partial<User>) => {
+        set((state) => ({
+          user: state.user ? { ...state.user, ...userData } : null
+        }));
+        console.log("✅ User updated:", userData);
       },
     }),
     {

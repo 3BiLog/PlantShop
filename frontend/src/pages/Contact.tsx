@@ -322,7 +322,7 @@ export default function Contact() {
 
                     <Button
                       type="submit"
-                      className="w-full bg-gradient-to-r from-[#2D5A27] to-[#1e3d1a] hover:from-[#1e3d1a] hover:to-[#2D5A27] h-12 text-lg font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
+                      className="w-full bg-gradient-to-r from-[#2D5A27] to-[#1e3d1a] hover:from-[#1e3d1a] hover:to-[#2D5A27] h-12 text-lg text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
                       disabled={isLoading}
                     >
                       {isLoading ? (

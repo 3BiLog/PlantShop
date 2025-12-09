@@ -18,6 +18,7 @@ import productRoutes from "./routes/productRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
+import profileRoutes from "./routes/profileRoutes.js";
 import { seedAll } from "./utils/seed.js";
 
 const app = express();
@@ -41,7 +42,7 @@ app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
 import cartRoutes from "./routes/cartRoutes.js";
 app.use("/api/cart", cartRoutes);
-
+app.use("/api/profile", profileRoutes);
 // KHÔNG DÙNG upload.array() toàn cục → sẽ crash!
 // → Chỉ dùng trong route POST sản phẩm thôi!
 

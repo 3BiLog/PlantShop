@@ -168,20 +168,6 @@ export default function ProductDetail() {
       <Header />
 
       <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
-          <Link to="/" className="hover:text-green-600">
-            Trang chủ
-          </Link>
-          <span>›</span>
-          <Link to="/shop" className="hover:text-green-600">
-            Cửa hàng
-          </Link>
-          <span>›</span>
-          <span className="text-gray-900 font-medium truncate max-w-xs">
-            {plant.name}
-          </span>
-        </div>
 
         {/* Quay lại */}
         <Link
@@ -230,7 +216,7 @@ export default function ProductDetail() {
                   ))}
                 </div>
                 <span className="text-lg font-medium text-gray-700">
-                  4.8 (124 đánh giá)
+                  4.8
                 </span>
                 <Badge variant="secondary" className="text-sm px-3 py-1">
                   {plant.category}

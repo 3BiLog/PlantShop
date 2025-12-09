@@ -1,4 +1,4 @@
-// frontend/src/pages/Cart.tsx - FIX: Uncomment useCartStore
+// frontend/src/pages/Cart.tsx - ĐÃ SỬA
 import { useEffect, useState } from "react";
 import { Button } from "../components/ui/button";
 import {
@@ -9,7 +9,7 @@ import {
 } from "../components/ui/card";
 import { ShoppingCart, Minus, Plus, Trash2, ArrowLeft, CreditCard, ShoppingBag } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuthStore, useCartStore } from "../lib/store"; // ✅ FIX: Thêm useCartStore
+import { useAuthStore, useCartStore } from "../lib/store";
 import { apiGet, apiPost, apiPut, apiDelete, getImageUrl } from "../lib/utils";
 import Header from "./Header";
 
@@ -21,17 +21,27 @@ interface Plant {
   image: string;
 }
 
+// Interface cho item trong giỏ hàng từ API
+interface CartItemFromAPI {
+  id: number; // cart_id (ID của item trong bảng cart_items)
+  product_id: number;
+  quantity: number;
+  name: string;
+  price: number;
+  images: string[];
+  category_id: number;
+}
+
 export default function Cart() {
   const navigate = useNavigate();
   
-  // ✅ FIX: Uncomment dòng này
   const { items, updateQuantity, removeItem, clearCart, addItem } = useCartStore();
   const { token, user } = useAuthStore();
 
   const [plants, setPlants] = useState<Plant[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalPrice, setTotalPrice] = useState(0);
-  const [cartItemsMap, setCartItemsMap] = useState<Map<string, number>>(new Map());
+  const [cartItemsMap, setCartItemsMap] = useState<Map<number, number>>(new Map()); // Map: productId -> cartId
   const [paymentLoading, setPaymentLoading] = useState(false);
 
   useEffect(() => {
@@ -49,20 +59,23 @@ export default function Cart() {
 
         if (token) {
           try {
-            const cartData = await apiGet<any[]>("/api/cart");
-            const map = new Map<string, number>();
+            const cartData = await apiGet<CartItemFromAPI[]>("/api/cart");
+            
+            // Tạo map productId -> cartId
+            const map = new Map<number, number>();
             cartData.forEach((item) => {
-              map.set(String(item.product_id), item.id);
+              map.set(item.product_id, item.id);
             });
             setCartItemsMap(map);
 
+            // Đồng bộ với local store
             clearCart();
             cartData.forEach((cartItem) => {
-              const productId = String(cartItem.product_id);
-              const product = mappedPlants.find((p) => p.id === productId);
+              const productId = cartItem.product_id;
+              const product = mappedPlants.find((p) => p.id === String(productId));
               if (product) {
                 addItem({
-                  productId: Number(product.id),
+                  productId: productId,
                   name: product.name,
                   price: product.price,
                   quantity: cartItem.quantity,
@@ -87,7 +100,12 @@ export default function Cart() {
   const cartItems = items
     .map((item) => {
       const plant = plants.find((p) => p.id === String(item.productId));
-      return plant ? { ...plant, quantity: item.quantity, productId: item.productId } : null;
+      return plant ? { 
+        ...plant, 
+        quantity: item.quantity, 
+        productId: item.productId,
+        cartId: cartItemsMap.get(item.productId) // Lấy cartId từ map
+      } : null;
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
 
@@ -108,31 +126,61 @@ export default function Cart() {
       handleRemoveItem(productId);
       return;
     }
+    
+    // Cập nhật local store trước
     updateQuantity(productId, newQuantity);
     
     if (token) {
-      const cartId = cartItemsMap.get(String(productId));
+      const cartId = cartItemsMap.get(productId);
       if (cartId) {
         try {
           await apiPut(`/api/cart/${cartId}`, { quantity: newQuantity });
+          console.log(`✅ Đã cập nhật cartId=${cartId} với quantity=${newQuantity}`);
         } catch (err) {
-          console.error("❌ Lỗi cập nhật:", err);
+          console.error("❌ Lỗi cập nhật backend:", err);
+          // Rollback local store nếu backend lỗi
+          const currentItem = cartItems.find(item => item.productId === productId);
+          if (currentItem) {
+            updateQuantity(productId, currentItem.quantity);
+          }
         }
+      } else {
+        console.error("❌ Không tìm thấy cartId cho productId:", productId);
       }
     }
   };
 
   const handleRemoveItem = async (productId: number) => {
+    // Xóa khỏi local store
     removeItem(productId);
     
     if (token) {
-      const cartId = cartItemsMap.get(String(productId));
+      const cartId = cartItemsMap.get(productId);
       if (cartId) {
         try {
           await apiDelete(`/api/cart/${cartId}`);
+          console.log(`✅ Đã xóa cartId=${cartId} khỏi backend`);
+          
+          // Cập nhật map sau khi xóa
+          const newMap = new Map(cartItemsMap);
+          newMap.delete(productId);
+          setCartItemsMap(newMap);
         } catch (err) {
-          console.error("❌ Lỗi xóa:", err);
+          console.error("❌ Lỗi xóa backend:", err);
+          // Rollback local store nếu backend lỗi
+          const product = plants.find(p => p.id === String(productId));
+          if (product) {
+            addItem({
+              productId: productId,
+              name: product.name,
+              price: product.price,
+              quantity: 1,
+              image: product.image,
+            });
+          }
         }
+      } else {
+        console.error("❌ Không tìm thấy cartId cho productId:", productId);
       }
     }
   };
@@ -189,6 +237,7 @@ export default function Cart() {
         clearCart();
         if (token) {
           await apiDelete("/api/cart");
+          setCartItemsMap(new Map()); // Xóa map
         }
 
         // Chuyển hướng đến trang thanh toán VNPay
@@ -232,6 +281,7 @@ export default function Cart() {
       clearCart();
       if (token) {
         await apiDelete("/api/cart");
+        setCartItemsMap(new Map()); // Xóa map
       }
       alert("✅ Đặt hàng thành công! Cảm ơn bạn đã mua cây cảnh");
       navigate("/orders");
@@ -263,7 +313,7 @@ export default function Cart() {
             <ShoppingCart size={80} className="text-[#2D5A27] mb-8" />
             <h2 className="text-3xl font-bold mb-4">Giỏ hàng trống</h2>
             <Link to="/shop">
-              <Button className="bg-[#2D5A27] hover:bg-[#3a7030]">
+              <Button className="bg-[#2D5A27] hover:bg-[#3a7030] text-white">
                 Khám phá cửa hàng
               </Button>
             </Link>
@@ -303,7 +353,9 @@ export default function Cart() {
                     >
                       <Minus size={16} />
                     </button>
-                    <span className="min-w-[2rem] text-center">{item.quantity}</span>
+                    <span className="min-w-[2rem] text-center font-medium">
+                      {item.quantity}
+                    </span>
                     <button
                       onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
                       className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center hover:bg-gray-300"
@@ -314,10 +366,13 @@ export default function Cart() {
                   <p className="text-xl font-bold text-[#2D5A27]">
                     {(item.price * item.quantity).toLocaleString("vi-VN")}₫
                   </p>
+                  <p className="text-sm text-gray-500 mt-1">
+                    {item.price.toLocaleString("vi-VN")}₫ / sản phẩm
+                  </p>
                 </div>
                 <button 
                   onClick={() => handleRemoveItem(item.productId)}
-                  className="hover:bg-red-50 p-2 rounded"
+                  className="hover:bg-red-50 p-2 rounded transition-colors self-start"
                 >
                   <Trash2 size={20} className="text-red-600" />
                 </button>
@@ -339,7 +394,7 @@ export default function Cart() {
                   </div>
                   <div className="flex justify-between">
                     <span>Thuế (8%)</span>
-                    <span>{tax.toFixed(0)}₫</span>
+                    <span>{tax.toLocaleString("vi-VN")}₫</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Phí vận chuyển</span>

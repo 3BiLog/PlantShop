@@ -1,4 +1,4 @@
-// src/pages/Profile.tsx - FIXED VERSION
+// src/pages/Profile.tsx - ĐÃ CẬP NHẬT với type safety
 import { useState, useEffect } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -25,9 +25,17 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "../lib/store";
 import { useNavigate } from "react-router-dom";
-import { apiGet } from "../lib/utils";
+
+import { apiGet, apiPut } from "../lib/utils";
 import Header from "./Header";
 
+export interface ApiResponse<T = any> {
+  success: boolean;
+  message?: string;
+  data?: T;
+  [key: string]: any;
+}
+// ===== INTERFACES =====
 interface Order {
   id: string;
   date: string;
@@ -36,14 +44,63 @@ interface Order {
   items: number;
 }
 
+interface ProfileData {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+}
+
+interface PasswordData {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+// Define specific response interfaces
+interface ProfileUpdateResponse extends ApiResponse {
+  user?: {
+    id: number;
+    name: string;
+    email: string;
+    phone?: string;
+    address?: string;
+    city?: string;
+    role: string;
+  };
+}
+
+interface PasswordChangeResponse extends ApiResponse {
+  // Only success and message
+}
+
+interface ProfileGetResponse extends ApiResponse {
+  profile: {
+    id: number;
+    name: string;
+    email: string;
+    phone: string;
+    address: string;
+    city: string;
+    role: string;
+    joinedDate: string;
+  };
+}
+
+interface OrderGetResponse extends ApiResponse {
+  orders?: any[];
+  data?: any[];
+}
+
 export default function Profile() {
-  const { user, token, logout } = useAuthStore();
+  const { user, token, logout, updateUser } = useAuthStore();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const [profileData, setProfileData] = useState({
+  
+  const [profileData, setProfileData] = useState<ProfileData>({
     name: user?.name || "",
     email: user?.email || "",
     phone: "",
@@ -51,7 +108,16 @@ export default function Profile() {
     city: "",
   });
 
-  // CHỈ CÓ 1 useEffect DUY NHẤT
+  const [passwordData, setPasswordData] = useState<PasswordData>({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+
+  const [loadingProfile, setLoadingProfile] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  // Load profile và orders
   useEffect(() => {
     console.log("🔄 Profile useEffect running");
     
@@ -63,7 +129,7 @@ export default function Profile() {
     let isMounted = true;
     let timeoutId: ReturnType<typeof setTimeout>;
 
-    const loadOrders = async () => {
+    const loadData = async () => {
       try {
         // Thêm delay nhỏ để tránh race condition
         await new Promise(resolve => setTimeout(resolve, 100));
@@ -75,23 +141,51 @@ export default function Profile() {
           return;
         }
 
+        // Load profile data
+        try {
+          console.log("📞 Calling /api/profile...");
+          const profileResponse = await apiGet<ProfileGetResponse>("/api/profile");
+          
+          if (isMounted && profileResponse.success && profileResponse.profile) {
+            const { name, email, phone, address, city } = profileResponse.profile;
+            setProfileData({
+              name: name || "",
+              email: email || "",
+              phone: phone || "",
+              address: address || "",
+              city: city || "",
+            });
+          }
+        } catch (profileErr) {
+          console.error("❌ Failed to load profile:", profileErr);
+          // Fallback to user data from store
+          setProfileData({
+            name: user?.name || "",
+            email: user?.email || "",
+            phone: "",
+            address: "",
+            city: "",
+          });
+        }
+
+        // Load orders
         console.log("📞 Calling /api/orders/mine...");
-        const response = await apiGet<any>("/api/orders/mine");
+        const ordersResponse = await apiGet<OrderGetResponse>("/api/orders/mine");
         
         if (!isMounted) return;
         
-        console.log("✅ Orders API response:", response);
+        console.log("✅ Orders API response:", ordersResponse);
 
         let ordersArray: any[] = [];
         
-        if (Array.isArray(response)) {
-          ordersArray = response;
-        } else if (response && Array.isArray(response.orders)) {
-          ordersArray = response.orders;
-        } else if (response && response.success && Array.isArray(response.orders)) {
-          ordersArray = response.orders;
-        } else if (response && response.data && Array.isArray(response.data)) {
-          ordersArray = response.data;
+        if (Array.isArray(ordersResponse)) {
+          ordersArray = ordersResponse;
+        } else if (ordersResponse && Array.isArray(ordersResponse.orders)) {
+          ordersArray = ordersResponse.orders;
+        } else if (ordersResponse && ordersResponse.success && Array.isArray(ordersResponse.orders)) {
+          ordersArray = ordersResponse.orders;
+        } else if (ordersResponse && ordersResponse.data && Array.isArray(ordersResponse.data)) {
+          ordersArray = ordersResponse.data;
         }
         
         console.log("📦 Parsed orders array:", ordersArray);
@@ -115,7 +209,7 @@ export default function Profile() {
       } catch (err: any) {
         if (!isMounted) return;
         
-        console.error("❌ Failed to load orders:", err);
+        console.error("❌ Failed to load data:", err);
         setOrders([]);
       } finally {
         if (isMounted) {
@@ -124,8 +218,8 @@ export default function Profile() {
       }
     };
 
-    // Gọi loadOrders với delay
-    timeoutId = setTimeout(loadOrders, 50);
+    // Gọi loadData với delay
+    timeoutId = setTimeout(loadData, 50);
 
     // Cleanup function
     return () => {
@@ -134,8 +228,113 @@ export default function Profile() {
     };
   }, [user, token, navigate]);
 
-  const handleSave = () => {
-    setIsEditing(false);
+  const handleSaveProfile = async () => {
+    if (!token) {
+      alert("Vui lòng đăng nhập để cập nhật thông tin");
+      return;
+    }
+
+    // Validate
+    if (!profileData.name.trim()) {
+      alert("Vui lòng nhập họ và tên");
+      return;
+    }
+
+    if (profileData.phone && !/^(0|\+84)(3[2-9]|5[6|8|9]|7[0|6-9]|8[1-6|8-9]|9[0-9])[0-9]{7}$/.test(profileData.phone)) {
+      alert("Số điện thoại không hợp lệ");
+      return;
+    }
+
+    setLoadingProfile(true);
+
+    try {
+      const response = await apiPut<ProfileUpdateResponse>("/api/profile", {
+        name: profileData.name.trim(),
+        phone: profileData.phone.trim() || null,
+        address: profileData.address.trim() || null,
+        city: profileData.city.trim() || null,
+      });
+
+      if (response.success) {
+        // Cập nhật thông tin user trong store
+        updateUser({
+          name: profileData.name.trim(),
+          email: user?.email || "",
+          role: user?.role || "user"
+        });
+
+        alert("✅ Cập nhật thông tin thành công!");
+        setIsEditing(false);
+      } else {
+        alert(response.message || "Cập nhật thất bại");
+      }
+    } catch (error: any) {
+      console.error("Lỗi cập nhật profile:", error);
+      alert(error?.message || "❌ Có lỗi xảy ra, vui lòng thử lại");
+    } finally {
+      setLoadingProfile(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!token) {
+      alert("Vui lòng đăng nhập để đổi mật khẩu");
+      return;
+    }
+
+    // Validate
+    if (!passwordData.currentPassword) {
+      alert("Vui lòng nhập mật khẩu hiện tại");
+      return;
+    }
+
+    if (!passwordData.newPassword) {
+      alert("Vui lòng nhập mật khẩu mới");
+      return;
+    }
+
+    if (passwordData.newPassword.length < 6) {
+      alert("Mật khẩu mới phải có ít nhất 6 ký tự");
+      return;
+    }
+
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      alert("Mật khẩu mới và xác nhận mật khẩu không khớp");
+      return;
+    }
+
+    if (passwordData.newPassword === passwordData.currentPassword) {
+      alert("Mật khẩu mới không được trùng với mật khẩu cũ");
+      return;
+    }
+
+    setChangingPassword(true);
+
+    try {
+      const response = await apiPut<PasswordChangeResponse>("/api/profile/password", {
+        currentPassword: passwordData.currentPassword,
+        newPassword: passwordData.newPassword,
+        confirmPassword: passwordData.confirmPassword
+      });
+
+      if (response.success) {
+        alert("✅ Đổi mật khẩu thành công!");
+        
+        // Reset form
+        setPasswordData({
+          currentPassword: "",
+          newPassword: "",
+          confirmPassword: "",
+        });
+      } else {
+        alert(response.message || "Đổi mật khẩu thất bại");
+      }
+    } catch (error: any) {
+      console.error("Lỗi đổi mật khẩu:", error);
+      alert(error?.message || "❌ Có lỗi xảy ra, vui lòng thử lại");
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   const handleLogout = () => {
@@ -383,11 +582,21 @@ export default function Profile() {
                 ) : (
                   <div className="flex gap-2">
                     <Button
-                      onClick={handleSave}
-                      className="bg-gradient-to-r from-[#2D5A27] to-[#3a7030] hover:shadow-lg transition-all duration-300"
+                      onClick={handleSaveProfile}
+                      disabled={loadingProfile}
+                      className="bg-gradient-to-r from-[#2D5A27] to-[#3a7030] hover:shadow-lg transition-all duration-300 disabled:opacity-70"
                     >
-                      <Save size={16} className="mr-2" />
-                      Lưu
+                      {loadingProfile ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                          Đang lưu...
+                        </>
+                      ) : (
+                        <>
+                          <Save size={16} className="mr-2" />
+                          Lưu
+                        </>
+                      )}
                     </Button>
                     <Button
                       onClick={() => setIsEditing(false)}
@@ -596,20 +805,46 @@ export default function Profile() {
                     <Input
                       type="password"
                       placeholder="Mật khẩu hiện tại"
+                      value={passwordData.currentPassword}
+                      onChange={(e) => setPasswordData({
+                        ...passwordData,
+                        currentPassword: e.target.value
+                      })}
                       className="border-gray-200 focus:border-[#2D5A27] focus:ring-[#2D5A27]"
                     />
                     <Input
                       type="password"
                       placeholder="Mật khẩu mới"
+                      value={passwordData.newPassword}
+                      onChange={(e) => setPasswordData({
+                        ...passwordData,
+                        newPassword: e.target.value
+                      })}
                       className="border-gray-200 focus:border-[#2D5A27] focus:ring-[#2D5A27]"
                     />
                     <Input
                       type="password"
                       placeholder="Xác nhận mật khẩu mới"
+                      value={passwordData.confirmPassword}
+                      onChange={(e) => setPasswordData({
+                        ...passwordData,
+                        confirmPassword: e.target.value
+                      })}
                       className="border-gray-200 focus:border-[#2D5A27] focus:ring-[#2D5A27]"
                     />
-                    <Button className="bg-gradient-to-r from-[#2D5A27] to-[#3a7030] hover:shadow-lg transition-all duration-300">
-                      Cập nhật mật khẩu
+                    <Button 
+                      onClick={handleChangePassword}
+                      disabled={changingPassword}
+                      className="bg-gradient-to-r from-[#2D5A27] to-[#3a7030] hover:shadow-lg transition-all duration-300 disabled:opacity-70"
+                    >
+                      {changingPassword ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                          Đang xử lý...
+                        </>
+                      ) : (
+                        "Cập nhật mật khẩu"
+                      )}
                     </Button>
                   </div>
                 </div>

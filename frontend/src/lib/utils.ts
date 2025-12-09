@@ -9,6 +9,8 @@ export function cn(...inputs: ClassValue[]) {
 
 const API_BASE_URL = "http://localhost:5000";
 
+
+
 // ===== HÀM ĐỌC LỖI AN TOÀN =====
 async function safeReadError(res: Response): Promise<string> {
   try {
@@ -56,26 +58,26 @@ async function request<T>(
 }
 
 // ===== GET REQUEST =====
-export function apiGet<T>(path: string, options: RequestInit = {}) {
+export function apiGet<T = any>(path: string, options: RequestInit = {}): Promise<T> {
   return request<T>("GET", path, undefined, options);
 }
 
 // ===== POST REQUEST =====
-export function apiPost<T>(
+export function apiPost<T = any>(
   path: string,
   body?: any,
   options: RequestInit = {}
-) {
+): Promise<T> {
   return request<T>("POST", path, body, options);
 }
 
 // ===== PUT REQUEST =====
-export function apiPut<T>(path: string, body?: any, options: RequestInit = {}) {
+export function apiPut<T = any>(path: string, body?: any, options: RequestInit = {}): Promise<T> {
   return request<T>("PUT", path, body, options);
 }
 
 // ===== DELETE REQUEST =====
-export function apiDelete<T>(path: string, options: RequestInit = {}) {
+export function apiDelete<T = any>(path: string, options: RequestInit = {}): Promise<T> {
   return request<T>("DELETE", path, undefined, options);
 }
 
@@ -112,4 +114,11 @@ export function formatDate(date: string | Date): string {
     month: "long",
     day: "numeric",
   }).format(new Date(date));
+}
+// ===== API RESPONSE INTERFACES =====
+export interface ApiResponse<T = any> {
+  success: boolean;
+  message?: string;
+  data?: T;
+  [key: string]: any; // For additional properties
 }
