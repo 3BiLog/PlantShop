@@ -151,13 +151,27 @@ export const getOrderDetails = async (req, res) => {
     );
 
     // ✅ CHỖ QUAN TRỌNG NHẤT
-    const itemsWithImages = items.map((item) => ({
-      productId: item.product_id,
-      name: item.name,
-      quantity: item.quantity,
-      price: item.price,
-      image: item.images ? JSON.parse(item.images)[0] : null,
-    }));
+    const itemsWithImages = items.map((item) => {
+      let firstImage = null;
+
+      if (item.images) {
+        try {
+          const imgs = JSON.parse(item.images); // nếu là JSON array
+          if (Array.isArray(imgs) && imgs.length > 0) firstImage = imgs[0];
+        } catch {
+          // nếu không phải JSON (ví dụ "/uploads/1.png") → dùng luôn
+          firstImage = item.images;
+        }
+      }
+
+      return {
+        productId: item.product_id,
+        name: item.name,
+        quantity: item.quantity,
+        price: item.price,
+        image: firstImage,
+      };
+    });
 
     // ✅ NHỚ return
     return res.json({

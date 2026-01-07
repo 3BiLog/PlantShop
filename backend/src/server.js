@@ -1,9 +1,11 @@
+// src/server.js – FILE HOÀN HẢO, COPY NGUYÊN XI VÀO ĐÈ LÊN
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import path from "path";
 import { fileURLToPath } from "url";
+import categoryRoutes from "./routes/categoryRoutes.js";
 
 // CẤU HÌNH ĐƯỜNG DẪN
 const __filename = fileURLToPath(import.meta.url);
@@ -63,6 +65,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payment", paymentRoutes);
+app.use("/api/categories", categoryRoutes);
 
 // Seed dữ liệu
 if (process.env.SEED_ON_START === "true") {

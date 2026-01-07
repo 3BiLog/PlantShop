@@ -818,12 +818,14 @@ function OrderManagement({
 // ===== PRODUCT ITEM COMPONENT =====
 function ProductItem({
   plant,
+  categories,
   onUpdate,
   onDelete,
 }: {
   plant: Plant;
-  onUpdate: (id: string | number, data: any) => Promise<void>;
-  onDelete: (id: string | number) => Promise<void>;
+  categories: { id: number; name: string }[];
+  onUpdate: (id: number, data: any) => Promise<void>;
+  onDelete: (id: number) => Promise<void>;
 }) {
   const [openEdit, setOpenEdit] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
@@ -874,7 +876,9 @@ function ProductItem({
 
     try {
       setLoading(true);
-      await onUpdate(plant._id || plant.id!, editingLocal);
+
+      await onUpdate(Number(plant.id), editingLocal);
+
       setOpenEdit(false);
     } catch (err: any) {
       toast({
@@ -890,7 +894,9 @@ function ProductItem({
   const handleDelete = async () => {
     try {
       setLoading(true);
-      await onDelete(plant._id || plant.id!);
+
+      await onDelete(Number(plant.id));
+
       setOpenDelete(false);
     } catch (err: any) {
       toast({
@@ -924,19 +930,24 @@ function ProductItem({
               <div className="flex justify-between items-start">
                 <div>
                   <h3 className="font-semibold text-lg">{plant.name}</h3>
+
                   {plant.stock !== undefined && plant.stock !== null && (
                     <p className="text-sm text-gray-600 mt-1">
                       Số lượng: {plant.stock}
                     </p>
                   )}
+
+                  {/* ✅ CATEGORY TỪ MYSQL */}
                   <p className="text-sm text-gray-600">
-                    {CATEGORIES.find((c) => c.id === plant.category_id)?.name ||
-                      plant.category}
+                    {categories.find((c) => c.id === plant.category_id)?.name ||
+                      "Chưa phân loại"}
                   </p>
+
                   <p className="text-green-600 font-bold mt-2">
                     {plant.price.toLocaleString()}đ
                   </p>
                 </div>
+
                 <div className="flex gap-2">
                   {Boolean(plant.featured) && (
                     <Badge variant="default" className="bg-yellow-500">
@@ -945,12 +956,14 @@ function ProductItem({
                   )}
                 </div>
               </div>
+
               {plant.description && (
                 <p className="text-sm text-gray-600 mt-2 line-clamp-2">
                   {plant.description}
                 </p>
               )}
             </div>
+
             <div className="flex flex-col gap-2">
               <Button
                 variant="outline"
@@ -959,10 +972,11 @@ function ProductItem({
               >
                 <Edit className="h-4 w-4" />
               </Button>
+
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setOpenDelete(true)}
+                onClick={() => onDelete(Number(plant.id))}
                 className="text-red-600 hover:text-red-700"
               >
                 <Trash2 className="h-4 w-4" />
@@ -1053,15 +1067,16 @@ function ProductItem({
                 onValueChange={(v) =>
                   setEditingLocal({
                     ...editingLocal,
-                    category_id: v === "" ? undefined : Number(v),
+                    category_id: Number(v),
                   })
                 }
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger>
                   <SelectValue placeholder="Chọn danh mục" />
                 </SelectTrigger>
-                <SelectContent className="z-[99999] bg-white/95 backdrop-blur-sm">
-                  {CATEGORIES.map((c) => (
+
+                <SelectContent className="bg-white">
+                  {categories.map((c) => (
                     <SelectItem key={c.id} value={String(c.id)}>
                       {c.name}
                     </SelectItem>
@@ -1226,14 +1241,6 @@ function ProductItem({
   );
 }
 
-// ===== CONSTANTS =====
-const CATEGORIES = [
-  { id: 1, name: "Cây để bàn" },
-  { id: 2, name: "Cây dây leo" },
-  { id: 3, name: "Sen đá & Xương rồng" },
-  { id: 4, name: "Cây có hoa" },
-];
-
 const STATUS_MAP: Record<string, any> = {
   pending: {
     label: "Chờ xác nhận",
@@ -1382,12 +1389,113 @@ const getPhone = (order: Order): string => {
   return order.phone || "Chưa có SĐT";
 };
 
+function CategorySelect({
+  value,
+  onValueChange,
+  categories,
+  setCategories,
+  placeholder = "Chọn danh mục",
+}: {
+  value: string;
+  onValueChange: (v: string) => void;
+  categories: { id: number | string; name: string }[];
+  setCategories: React.Dispatch<
+    React.SetStateAction<{ id: number | string; name: string }[]>
+  >;
+  placeholder?: string;
+}) {
+  const [newName, setNewName] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  const handleAdd = async () => {
+    const name = (newName || "").trim();
+    if (!name) return;
+
+    try {
+      setAdding(true);
+      // Thử gọi API (nếu backend có endpoint thêm category)
+      // Nếu backend trả về object category mới (có id), dùng nó; nếu không, fallback local
+      let created: any = null;
+      try {
+        created = await apiPost("/api/categories", { name });
+      } catch (err) {
+        // nếu không có API, chúng ta tạo id tạm thời bằng timestamp
+        created = { id: Date.now(), name };
+      }
+
+      // đảm bảo có id và name
+      const normalized = {
+        id: created.id ?? created._id ?? Date.now(),
+        name: created.name ?? name,
+      };
+      setCategories((prev) => [...prev, normalized]);
+      // chọn luôn category vừa thêm
+      onValueChange(String(normalized.id));
+      setNewName("");
+    } catch (err) {
+      console.error("Add category error:", err);
+      toast({
+        title: "Lỗi",
+        description: "Không thể thêm danh mục",
+        variant: "destructive",
+      });
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <Select value={value} onValueChange={onValueChange}>
+      <SelectTrigger>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+
+      <SelectContent className="z-[99999] bg-white/95 backdrop-blur-sm">
+        {categories.map((c) => (
+          <SelectItem key={String(c.id)} value={String(c.id)}>
+            {c.name}
+          </SelectItem>
+        ))}
+
+        {/* Phần thêm danh mục ở dưới cùng */}
+        <div className="px-3 py-2 border-t mt-1 bg-white">
+          <label className="text-xs text-gray-500 mb-1 block">
+            Thêm danh mục mới
+          </label>
+          <div className="flex gap-2">
+            <Input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Tên danh mục..."
+              className="flex-1"
+            />
+            <Button
+              onClick={handleAdd}
+              disabled={adding || newName.trim() === ""}
+              size="sm"
+              className="whitespace-nowrap"
+            >
+              {adding ? "Đang thêm..." : "Thêm"}
+            </Button>
+          </div>
+        </div>
+      </SelectContent>
+    </Select>
+  );
+}
+
 // ===== MAIN DASHBOARD COMPONENT =====
 export default function Dashboard() {
   const { user } = useAuthStore();
   const [products, setProducts] = useState<Plant[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>(
+    []
+  );
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [openCategoryManager, setOpenCategoryManager] = useState(false);
+
   const [newPlant, setNewPlant] = useState<any>({
     name: "",
     price: "",
@@ -1409,20 +1517,24 @@ export default function Dashboard() {
     const fetchAll = async () => {
       try {
         setLoading(true);
-        const [prods, ordsData] = await Promise.all([
+
+        const [prods, ordsData, cats] = await Promise.all([
           apiGet<Plant[]>("/api/products"),
           apiGet<OrderResponse>("/api/orders"),
+          apiGet<any[]>("/api/categories"),
         ]);
 
-        const normalized = (prods || []).map((p: any) => ({
-          ...p,
-          images: p.images || (p.image ? [p.image] : []),
-        }));
+        setProducts(
+          (prods || []).map((p: any) => ({
+            ...p,
+            images: p.images || (p.image ? [p.image] : []),
+          }))
+        );
 
-        const ordersArray = ordsData?.orders || ordsData || [];
+        setOrders(ordsData?.orders || ordsData || []);
 
-        setProducts(normalized);
-        setOrders(ordersArray);
+        // ✅ categories từ MySQL
+        setCategories(cats || []);
       } catch (err: any) {
         toast({
           title: "Lỗi",
@@ -1433,6 +1545,7 @@ export default function Dashboard() {
         setLoading(false);
       }
     };
+
     fetchAll();
   }, []);
 
@@ -1562,6 +1675,28 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAddCategory = async () => {
+    if (!newCategoryName.trim()) return;
+
+    const res = await fetch("http://localhost:5000/api/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: newCategoryName }),
+    });
+
+    const data = await res.json();
+    setCategories([...categories, data]);
+    setNewCategoryName("");
+  };
+
+  const handleDeleteCategory = async (id: number) => {
+    await fetch(`http://localhost:5000/api/categories/${id}`, {
+      method: "DELETE",
+    });
+
+    setCategories(categories.filter((c) => c.id !== id));
   };
 
   const handleUpdateProduct = async (
@@ -1759,30 +1894,94 @@ export default function Dashboard() {
 
                     <div>
                       <Label>Danh mục *</Label>
-                      <Select
-                        value={
-                          newPlant.category_id !== undefined
-                            ? String(newPlant.category_id)
-                            : ""
-                        }
-                        onValueChange={(v) =>
-                          setNewPlant({
-                            ...newPlant,
-                            category_id: v === "" ? undefined : Number(v),
-                          })
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Chọn danh mục" />
-                        </SelectTrigger>
-                        <SelectContent className="z-[99999] bg-white/95 backdrop-blur-sm">
-                          {CATEGORIES.map((c) => (
-                            <SelectItem key={c.id} value={String(c.id)}>
-                              {c.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={
+                            newPlant.category_id !== undefined
+                              ? String(newPlant.category_id)
+                              : ""
+                          }
+                          onValueChange={(v) =>
+                            setNewPlant({
+                              ...newPlant,
+                              category_id: v === "" ? undefined : Number(v),
+                            })
+                          }
+                        >
+                          <SelectTrigger className="flex-1">
+                            <SelectValue placeholder="Chọn danh mục" />
+                          </SelectTrigger>
+
+                          <SelectContent className="z-[99999] bg-white/95 backdrop-blur-sm">
+                            {categories.length === 0 ? (
+                              <div className="px-3 py-2 text-sm text-gray-500">
+                                Chưa có danh mục
+                              </div>
+                            ) : (
+                              categories.map((c) => (
+                                <SelectItem key={c.id} value={String(c.id)}>
+                                  {c.name}
+                                </SelectItem>
+                              ))
+                            )}
+                          </SelectContent>
+                        </Select>
+
+                        {/* NÚT QUẢN LÝ DANH MỤC NHỎ */}
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="outline"
+                          onClick={() =>
+                            setOpenCategoryManager(!openCategoryManager)
+                          }
+                          title="Quản lý danh mục"
+                        >
+                          ⚙
+                        </Button>
+                      </div>
+
+                      {/* PANEL QUẢN LÝ GỌN NHẸ */}
+                      {openCategoryManager && (
+                        <div className="mt-2 border rounded p-2 bg-gray-50 space-y-2">
+                          <div className="flex gap-2">
+                            <Input
+                              value={newCategoryName}
+                              onChange={(e) =>
+                                setNewCategoryName(e.target.value)
+                              }
+                              placeholder="Danh mục mới..."
+                              className="h-8"
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={handleAddCategory}
+                            >
+                              ➕
+                            </Button>
+                          </div>
+
+                          <div className="max-h-32 overflow-y-auto space-y-1">
+                            {categories.map((c) => (
+                              <div
+                                key={c.id}
+                                className="flex justify-between items-center text-sm"
+                              >
+                                <span>{c.name}</span>
+                                <button
+                                  type="button"
+                                  className="text-red-500 hover:text-red-700"
+                                  onClick={() => handleDeleteCategory(c.id)}
+                                >
+                                  🗑
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <div>
@@ -1880,8 +2079,9 @@ export default function Dashboard() {
                 ) : (
                   products.map((plant) => (
                     <ProductItem
-                      key={(plant._id || plant.id) as any}
+                      key={plant.id}
                       plant={plant}
+                      categories={categories}
                       onUpdate={handleUpdateProduct}
                       onDelete={handleDeleteProduct}
                     />
