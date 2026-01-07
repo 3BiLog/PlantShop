@@ -1,38 +1,44 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect } from "react";
 
 interface ImageWithFallbackProps {
-  src: string
-  alt: string
-  className?: string
-  fallback?: string
+  src: string;
+  alt: string;
+  className?: string;
+  fallback?: string;
 }
 
-export default function ImageWithFallback({ 
-  src, 
-  alt, 
-  className = "", 
-  fallback = "/images/ImagePlaceholder.jpg" 
+export default function ImageWithFallback({
+  src,
+  alt,
+  className = "",
+  fallback = "/images/ImagePlaceholder.jpg",
 }: ImageWithFallbackProps) {
-  const [imgSrc, setImgSrc] = useState(src)
-  const [isLoaded, setIsLoaded] = useState(false)
-  const [hasError, setHasError] = useState(false)
+  const [imgSrc, setImgSrc] = useState(src);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    setImgSrc(src)
-    setIsLoaded(false)
-    setHasError(false)
-  }, [src])
+    setImgSrc(src);
+    setHasError(false);
+
+    // 🔥 FIX QUAN TRỌNG
+    if (src) {
+      setIsLoaded(true);
+    } else {
+      setIsLoaded(false);
+    }
+  }, [src]);
 
   const handleError = () => {
     if (!hasError) {
-      setHasError(true)
-      setImgSrc(fallback)
+      setHasError(true);
+      setImgSrc(fallback);
     }
-  }
+  };
 
   const handleLoad = () => {
-    setIsLoaded(true)
-  }
+    setIsLoaded(true);
+  };
 
   return (
     <div className="relative overflow-hidden">
@@ -42,7 +48,9 @@ export default function ImageWithFallback({
       <img
         src={imgSrc}
         alt={alt}
-        className={`${className} ${isLoaded ? 'image-fade-in loaded' : 'image-fade-in'} transition-all duration-500`}
+        className={`${className} ${
+          isLoaded ? "image-fade-in loaded" : "image-fade-in"
+        } transition-all duration-500`}
         onError={handleError}
         onLoad={handleLoad}
         loading="lazy"
@@ -56,5 +64,5 @@ export default function ImageWithFallback({
         </div>
       )}
     </div>
-  )
+  );
 }

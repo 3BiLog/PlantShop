@@ -1,8 +1,18 @@
 import { useState, useEffect } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../components/ui/tabs";
 import { Separator } from "../components/ui/separator";
 import {
   User,
@@ -98,7 +108,10 @@ export default function Profile() {
   const [isEditing, setIsEditing] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  
+  // ===== ORDER DETAIL MODAL =====
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [loadingOrderDetail, setLoadingOrderDetail] = useState(false);
+
   const [profileData, setProfileData] = useState<ProfileData>({
     name: user?.name || "",
     email: user?.email || "",
@@ -119,7 +132,7 @@ export default function Profile() {
   // Load profile và orders
   useEffect(() => {
     console.log("🔄 Profile useEffect running");
-    
+
     if (!user) {
       navigate("/login");
       return;
@@ -131,10 +144,10 @@ export default function Profile() {
     const loadData = async () => {
       try {
         // Thêm delay nhỏ để tránh race condition
-        await new Promise(resolve => setTimeout(resolve, 100));
-        
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
         if (!isMounted) return;
-        
+
         if (!token) {
           console.log("⚠️ Token is missing, skipping API call");
           return;
@@ -143,10 +156,13 @@ export default function Profile() {
         // Load profile data
         try {
           console.log("📞 Calling /api/profile...");
-          const profileResponse = await apiGet<ProfileGetResponse>("/api/profile");
-          
+          const profileResponse = await apiGet<ProfileGetResponse>(
+            "/api/profile"
+          );
+
           if (isMounted && profileResponse.success && profileResponse.profile) {
-            const { name, email, phone, address, city } = profileResponse.profile;
+            const { name, email, phone, address, city } =
+              profileResponse.profile;
             setProfileData({
               name: name || "",
               email: email || "",
@@ -169,31 +185,41 @@ export default function Profile() {
 
         // Load orders
         console.log("📞 Calling /api/orders/mine...");
-        const ordersResponse = await apiGet<OrderGetResponse>("/api/orders/mine");
-        
+        const ordersResponse = await apiGet<OrderGetResponse>(
+          "/api/orders/mine"
+        );
+
         if (!isMounted) return;
-        
+
         console.log("✅ Orders API response:", ordersResponse);
 
         let ordersArray: any[] = [];
-        
+
         if (Array.isArray(ordersResponse)) {
           ordersArray = ordersResponse;
         } else if (ordersResponse && Array.isArray(ordersResponse.orders)) {
           ordersArray = ordersResponse.orders;
-        } else if (ordersResponse && ordersResponse.success && Array.isArray(ordersResponse.orders)) {
+        } else if (
+          ordersResponse &&
+          ordersResponse.success &&
+          Array.isArray(ordersResponse.orders)
+        ) {
           ordersArray = ordersResponse.orders;
-        } else if (ordersResponse && ordersResponse.data && Array.isArray(ordersResponse.data)) {
+        } else if (
+          ordersResponse &&
+          ordersResponse.data &&
+          Array.isArray(ordersResponse.data)
+        ) {
           ordersArray = ordersResponse.data;
         }
-        
+
         console.log("📦 Parsed orders array:", ordersArray);
-        
+
         if (!Array.isArray(ordersArray)) {
           console.warn("⚠️ Orders data is not an array:", ordersArray);
           ordersArray = [];
         }
-        
+
         const mappedOrders: Order[] = ordersArray.map((o: any) => ({
           id: String(o._id || o.id || o.order_id || ""),
           date: o.created_at || o.createdAt || new Date().toISOString(),
@@ -201,13 +227,13 @@ export default function Profile() {
           status: o.status || "pending",
           items: Array.isArray(o.items) ? o.items.length : 0,
         }));
-        
+
         if (isMounted) {
           setOrders(mappedOrders);
         }
       } catch (err: any) {
         if (!isMounted) return;
-        
+
         console.error("❌ Failed to load data:", err);
         setOrders([]);
       } finally {
@@ -239,7 +265,12 @@ export default function Profile() {
       return;
     }
 
-    if (profileData.phone && !/^(0|\+84)(3[2-9]|5[6|8|9]|7[0|6-9]|8[1-6|8-9]|9[0-9])[0-9]{7}$/.test(profileData.phone)) {
+    if (
+      profileData.phone &&
+      !/^(0|\+84)(3[2-9]|5[6|8|9]|7[0|6-9]|8[1-6|8-9]|9[0-9])[0-9]{7}$/.test(
+        profileData.phone
+      )
+    ) {
       alert("Số điện thoại không hợp lệ");
       return;
     }
@@ -259,7 +290,7 @@ export default function Profile() {
         updateUser({
           name: profileData.name.trim(),
           email: user?.email || "",
-          role: user?.role || "user"
+          role: user?.role || "user",
         });
 
         alert("✅ Cập nhật thông tin thành công!");
@@ -310,15 +341,18 @@ export default function Profile() {
     setChangingPassword(true);
 
     try {
-      const response = await apiPut<PasswordChangeResponse>("/api/profile/password", {
-        currentPassword: passwordData.currentPassword,
-        newPassword: passwordData.newPassword,
-        confirmPassword: passwordData.confirmPassword
-      });
+      const response = await apiPut<PasswordChangeResponse>(
+        "/api/profile/password",
+        {
+          currentPassword: passwordData.currentPassword,
+          newPassword: passwordData.newPassword,
+          confirmPassword: passwordData.confirmPassword,
+        }
+      );
 
       if (response.success) {
         alert("✅ Đổi mật khẩu thành công!");
-        
+
         // Reset form
         setPasswordData({
           currentPassword: "",
@@ -339,6 +373,23 @@ export default function Profile() {
   const handleLogout = () => {
     logout();
     navigate("/");
+  };
+  const handleViewOrderDetail = async (orderId: string) => {
+    setLoadingOrderDetail(true);
+    try {
+      const res = await apiGet(`/api/orders/${orderId}`);
+
+      if (res.success) {
+        setSelectedOrder(res.order);
+      } else {
+        alert(res.message || "Không tải được chi tiết đơn hàng");
+      }
+    } catch (err) {
+      console.error("❌ Lỗi load chi tiết đơn:", err);
+      alert("Không thể tải chi tiết đơn hàng");
+    } finally {
+      setLoadingOrderDetail(false);
+    }
   };
 
   const getStatusConfig = (status: string) => {
@@ -401,13 +452,15 @@ export default function Profile() {
       },
     };
 
-    return statusMap[status.toLowerCase()] || {
-      icon: Package,
-      label: status.charAt(0).toUpperCase() + status.slice(1),
-      color: "text-gray-600",
-      bgColor: "bg-gray-50",
-      borderColor: "border-gray-200",
-    };
+    return (
+      statusMap[status.toLowerCase()] || {
+        icon: Package,
+        label: status.charAt(0).toUpperCase() + status.slice(1),
+        color: "text-gray-600",
+        bgColor: "bg-gray-50",
+        borderColor: "border-gray-200",
+      }
+    );
   };
 
   const stats = [
@@ -421,10 +474,11 @@ export default function Profile() {
     {
       icon: Package,
       label: "Đang xử lý",
-      value: orders.filter((o) => 
-        o.status === "processing" || 
-        o.status === "confirmed" || 
-        o.status === "pending"
+      value: orders.filter(
+        (o) =>
+          o.status === "processing" ||
+          o.status === "confirmed" ||
+          o.status === "pending"
       ).length,
       color: "text-blue-600",
       bgColor: "bg-blue-50",
@@ -432,10 +486,11 @@ export default function Profile() {
     {
       icon: CheckCircle,
       label: "Hoàn thành",
-      value: orders.filter((o) => 
-        o.status === "delivered" || 
-        o.status === "completed" || 
-        o.status === "shipped"
+      value: orders.filter(
+        (o) =>
+          o.status === "delivered" ||
+          o.status === "completed" ||
+          o.status === "shipped"
       ).length,
       color: "text-green-600",
       bgColor: "bg-green-50",
@@ -537,7 +592,10 @@ export default function Profile() {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="profile" className="animate-in slide-in-from-bottom-4 duration-500">
+        <Tabs
+          defaultValue="profile"
+          className="animate-in slide-in-from-bottom-4 duration-500"
+        >
           <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 bg-white border border-[#2D5A27]/10 p-1 rounded-xl shadow-sm">
             <TabsTrigger
               value="profile"
@@ -647,7 +705,10 @@ export default function Profile() {
                       type="tel"
                       value={profileData.phone}
                       onChange={(e) =>
-                        setProfileData({ ...profileData, phone: e.target.value })
+                        setProfileData({
+                          ...profileData,
+                          phone: e.target.value,
+                        })
                       }
                       disabled={!isEditing}
                       placeholder="0123 456 789"
@@ -680,7 +741,10 @@ export default function Profile() {
                   <Input
                     value={profileData.address}
                     onChange={(e) =>
-                      setProfileData({ ...profileData, address: e.target.value })
+                      setProfileData({
+                        ...profileData,
+                        address: e.target.value,
+                      })
                     }
                     disabled={!isEditing}
                     placeholder="123 Đường ABC, Quận XYZ"
@@ -698,9 +762,15 @@ export default function Profile() {
                 <CardTitle className="text-2xl font-bold text-gray-900">
                   Lịch sử đơn hàng
                 </CardTitle>
-                {user?.role === 'admin' && (
+                {user?.role === "admin" && (
                   <p className="text-sm text-gray-600">
-                    Đơn hàng của bạn • Để xem tất cả đơn hàng, hãy vào <a href="/admin/dashboard" className="text-[#2D5A27] font-medium hover:underline">Dashboard</a>
+                    Đơn hàng của bạn • Để xem tất cả đơn hàng, hãy vào{" "}
+                    <a
+                      href="/admin/dashboard"
+                      className="text-[#2D5A27] font-medium hover:underline"
+                    >
+                      Dashboard
+                    </a>
                   </p>
                 )}
               </CardHeader>
@@ -753,7 +823,9 @@ export default function Profile() {
                               <div className="flex items-center gap-4 text-sm text-gray-600">
                                 <span className="flex items-center gap-1">
                                   <Calendar size={14} />
-                                  {new Date(order.date).toLocaleDateString("vi-VN")}
+                                  {new Date(order.date).toLocaleDateString(
+                                    "vi-VN"
+                                  )}
                                 </span>
                                 <span className="flex items-center gap-1">
                                   <Package size={14} />
@@ -772,6 +844,7 @@ export default function Profile() {
                               </div>
                               <Button
                                 variant="outline"
+                                onClick={() => handleViewOrderDetail(order.id)}
                                 className="border-[#2D5A27] text-[#2D5A27] hover:bg-[#2D5A27] hover:text-white transition-all duration-300"
                               >
                                 Chi tiết
@@ -805,33 +878,39 @@ export default function Profile() {
                       type="password"
                       placeholder="Mật khẩu hiện tại"
                       value={passwordData.currentPassword}
-                      onChange={(e) => setPasswordData({
-                        ...passwordData,
-                        currentPassword: e.target.value
-                      })}
+                      onChange={(e) =>
+                        setPasswordData({
+                          ...passwordData,
+                          currentPassword: e.target.value,
+                        })
+                      }
                       className="border-gray-200 focus:border-[#2D5A27] focus:ring-[#2D5A27]"
                     />
                     <Input
                       type="password"
                       placeholder="Mật khẩu mới"
                       value={passwordData.newPassword}
-                      onChange={(e) => setPasswordData({
-                        ...passwordData,
-                        newPassword: e.target.value
-                      })}
+                      onChange={(e) =>
+                        setPasswordData({
+                          ...passwordData,
+                          newPassword: e.target.value,
+                        })
+                      }
                       className="border-gray-200 focus:border-[#2D5A27] focus:ring-[#2D5A27]"
                     />
                     <Input
                       type="password"
                       placeholder="Xác nhận mật khẩu mới"
                       value={passwordData.confirmPassword}
-                      onChange={(e) => setPasswordData({
-                        ...passwordData,
-                        confirmPassword: e.target.value
-                      })}
+                      onChange={(e) =>
+                        setPasswordData({
+                          ...passwordData,
+                          confirmPassword: e.target.value,
+                        })
+                      }
                       className="border-gray-200 focus:border-[#2D5A27] focus:ring-[#2D5A27]"
                     />
-                    <Button 
+                    <Button
                       onClick={handleChangePassword}
                       disabled={changingPassword}
                       className="bg-gradient-to-r from-[#2D5A27] to-[#3a7030] hover:shadow-lg transition-all duration-300 disabled:opacity-70"
@@ -879,6 +958,74 @@ export default function Profile() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {selectedOrder && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-2xl font-bold">
+                Chi tiết đơn hàng #{selectedOrder.id}
+              </h2>
+              <Button variant="ghost" onClick={() => setSelectedOrder(null)}>
+                ✕
+              </Button>
+            </div>
+
+            {loadingOrderDetail ? (
+              <div className="text-center py-10">Đang tải...</div>
+            ) : (
+              <>
+                <div className="space-y-2 mb-6 text-sm">
+                  <p>
+                    <b>Khách hàng:</b> {selectedOrder.customer_name}
+                  </p>
+                  <p>
+                    <b>SĐT:</b> {selectedOrder.phone}
+                  </p>
+                  <p>
+                    <b>Địa chỉ:</b> {selectedOrder.shipping_address}
+                  </p>
+                  <p>
+                    <b>Thanh toán:</b> {selectedOrder.payment_method}
+                  </p>
+                  <p>
+                    <b>Trạng thái:</b> {selectedOrder.status}
+                  </p>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-4 mt-4">
+                  {selectedOrder.items?.map((item: any, idx: number) => (
+                    <div
+                      key={idx}
+                      className="flex justify-between items-center border-b pb-2"
+                    >
+                      <div>
+                        <p className="font-medium">{item.name}</p>
+                        <p className="text-sm text-gray-500">
+                          {item.quantity} × {item.price.toLocaleString("vi-VN")}
+                          ₫
+                        </p>
+                      </div>
+                      <div className="font-semibold">
+                        {(item.quantity * item.price).toLocaleString("vi-VN")}₫
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <Separator className="my-4" />
+
+                <div className="text-right text-2xl font-bold text-[#2D5A27]">
+                  Tổng tiền: {selectedOrder.total_price.toLocaleString("vi-VN")}
+                  ₫
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

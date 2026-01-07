@@ -16,7 +16,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../components/ui/select";
-import { ShoppingCart, Heart, Star, Search, Filter, Grid3X3, List, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ShoppingCart,
+  Heart,
+  Star,
+  Search,
+  Filter,
+  Grid3X3,
+  List,
+  Sparkles,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiGet, apiPost, getImageUrl } from "../lib/utils";
 import { useAuthStore, useCartStore } from "../lib/store";
@@ -57,8 +68,8 @@ export default function Shop() {
   const [sortBy, setSortBy] = useState("name");
   const [products, setProducts] = useState<Plant[]>([]);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
   // State phân trang
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(ITEMS_PER_PAGE);
@@ -136,7 +147,7 @@ export default function Shop() {
   // Tính toán phân trang
   const totalResults = filteredAndSortedPlants.length;
   const totalPages = Math.ceil(totalResults / itemsPerPage);
-  
+
   // Lấy sản phẩm cho trang hiện tại
   const paginatedPlants = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -152,14 +163,17 @@ export default function Shop() {
   const handleAddToCart = async (plant: Plant) => {
     // Add to local store first for immediate UI feedback
     addItem({
-      id: plant.id,
+      productId: Number(plant.id),
       name: plant.name,
       price: plant.price,
       image: plant.image,
+      quantity: 1,
     });
 
     if (!token) {
-      alert("Đã thêm vào giỏ hàng! (Lưu tạm thời - hãy đăng nhập để lưu vĩnh viễn)");
+      alert(
+        "Đã thêm vào giỏ hàng! (Lưu tạm thời - hãy đăng nhập để lưu vĩnh viễn)"
+      );
       return;
     }
 
@@ -172,8 +186,10 @@ export default function Shop() {
       alert("✅ Đã thêm vào giỏ hàng thành công!");
     } catch (error: any) {
       console.error("Lỗi thêm vào giỏ:", error);
-      removeItem(plant.id);
-      alert(error?.message || "❌ Thêm vào giỏ hàng thất bại, vui lòng thử lại");
+      removeItem(Number(plant.id));
+      alert(
+        error?.message || "❌ Thêm vào giỏ hàng thất bại, vui lòng thử lại"
+      );
     }
   };
 
@@ -208,8 +224,7 @@ export default function Shop() {
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Enhanced Header */}
         <div className="mb-12 text-center">
-          <div className="flex items-center justify-center gap-3 mb-4">
-          </div>
+          <div className="flex items-center justify-center gap-3 mb-4"></div>
           <h1 className="text-4xl lg:text-6xl font-bold text-[hsl(var(--foreground))] mb-4 text-gradient">
             Khám Phá Bộ Sưu Tập
           </h1>
@@ -233,13 +248,20 @@ export default function Shop() {
               </div>
             </div>
 
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+            <Select
+              value={selectedCategory}
+              onValueChange={setSelectedCategory}
+            >
               <SelectTrigger className="h-12 text-lg focus-ring">
                 <SelectValue placeholder="Tất cả danh mục" />
               </SelectTrigger>
               <SelectContent className="glass border border-[hsl(var(--border)/0.5)] rounded-lg shadow-xl">
                 {categories.map((cat) => (
-                  <SelectItem key={cat} value={cat} className="text-base hover:bg-[hsl(var(--secondary))] transition-colors">
+                  <SelectItem
+                    key={cat}
+                    value={cat}
+                    className="text-base hover:bg-[hsl(var(--secondary))] transition-colors"
+                  >
                     {cat === "All" ? "Tất cả danh mục" : cat}
                   </SelectItem>
                 ))}
@@ -275,17 +297,17 @@ export default function Shop() {
             </div>
             <div className="flex items-center gap-2">
               <Button
-                variant={viewMode === 'grid' ? 'default' : 'outline'}
+                variant={viewMode === "grid" ? "default" : "outline"}
                 size="sm"
-                onClick={() => setViewMode('grid')}
+                onClick={() => setViewMode("grid")}
                 className="transition-all duration-200"
               >
                 <Grid3X3 className="h-4 w-4" />
               </Button>
               <Button
-                variant={viewMode === 'list' ? 'default' : 'outline'}
+                variant={viewMode === "list" ? "default" : "outline"}
                 size="sm"
-                onClick={() => setViewMode('list')}
+                onClick={() => setViewMode("list")}
                 className="transition-all duration-200"
               >
                 <List className="h-4 w-4" />
@@ -296,7 +318,13 @@ export default function Shop() {
 
         {/* Enhanced Loading skeleton */}
         {loading && (
-          <div className={`grid gap-8 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'}`}>
+          <div
+            className={`grid gap-8 ${
+              viewMode === "grid"
+                ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                : "grid-cols-1"
+            }`}
+          >
             {[...Array(ITEMS_PER_PAGE)].map((_, i) => (
               <Card key={i} className="animate-pulse glass">
                 <CardHeader className="p-0">
@@ -315,16 +343,28 @@ export default function Shop() {
         {/* Enhanced Product Grid/List */}
         {!loading && totalResults > 0 && (
           <>
-            <div className={`grid gap-8 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'}`}>
+            <div
+              className={`grid gap-8 ${
+                viewMode === "grid"
+                  ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  : "grid-cols-1"
+              }`}
+            >
               {paginatedPlants.map((plant, idx) => (
                 <Card
                   key={plant.id}
                   className={`group card-hover rounded-2xl overflow-hidden border-0 shadow-lg glass animate-fade-in-up ${
-                    viewMode === 'list' ? 'flex flex-row h-48' : 'h-full flex-col'
+                    viewMode === "list"
+                      ? "flex flex-row h-48"
+                      : "h-full flex-col"
                   }`}
                   style={{ animationDelay: `${idx * 50}ms` }}
                 >
-                  <CardHeader className={`p-0 relative overflow-hidden ${viewMode === 'list' ? 'w-48 flex-shrink-0' : 'h-64'}`}>
+                  <CardHeader
+                    className={`p-0 relative overflow-hidden ${
+                      viewMode === "list" ? "w-48 flex-shrink-0" : "h-64"
+                    }`}
+                  >
                     <Link to={`/product/${plant.id}`}>
                       <div className="overflow-hidden h-full">
                         <ImageWithFallback
@@ -362,7 +402,9 @@ export default function Shop() {
                         </Link>
                         <div className="flex items-center gap-1 bg-yellow-50 px-2.5 py-1 rounded-lg flex-shrink-0">
                           <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                          <span className="text-xs font-semibold text-yellow-700">4.8</span>
+                          <span className="text-xs font-semibold text-yellow-700">
+                            4.8
+                          </span>
                         </div>
                       </div>
 
@@ -374,7 +416,10 @@ export default function Shop() {
                         <span className="text-2xl font-bold text-[hsl(var(--primary))]">
                           {plant.price.toLocaleString()}đ
                         </span>
-                        <Badge variant="secondary" className="text-sm px-3 py-1 bg-[hsl(var(--secondary))]">
+                        <Badge
+                          variant="secondary"
+                          className="text-sm px-3 py-1 bg-[hsl(var(--secondary))]"
+                        >
                           {plant.category}
                         </Badge>
                       </div>
@@ -420,19 +465,29 @@ export default function Shop() {
                   {Array.from({ length: totalPages }).map((_, idx) => {
                     const pageNum = idx + 1;
                     // Hiển thị tối đa 7 nút trang
-                    const showPage = 
-                      pageNum === 1 || 
+                    const showPage =
+                      pageNum === 1 ||
                       pageNum === totalPages ||
-                      (pageNum >= currentPage - 1 && pageNum <= currentPage + 1) ||
+                      (pageNum >= currentPage - 1 &&
+                        pageNum <= currentPage + 1) ||
                       (currentPage <= 3 && pageNum <= 5) ||
-                      (currentPage >= totalPages - 2 && pageNum >= totalPages - 4);
+                      (currentPage >= totalPages - 2 &&
+                        pageNum >= totalPages - 4);
 
                     if (!showPage) {
                       if (
                         (pageNum === currentPage - 2 && currentPage > 3) ||
-                        (pageNum === currentPage + 2 && currentPage < totalPages - 2)
+                        (pageNum === currentPage + 2 &&
+                          currentPage < totalPages - 2)
                       ) {
-                        return <span key={idx} className="w-10 h-10 flex items-center justify-center">...</span>;
+                        return (
+                          <span
+                            key={idx}
+                            className="w-10 h-10 flex items-center justify-center"
+                          >
+                            ...
+                          </span>
+                        );
                       }
                       return null;
                     }

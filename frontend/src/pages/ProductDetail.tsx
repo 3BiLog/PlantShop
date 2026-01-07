@@ -9,14 +9,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "../components/ui/tabs";
-import {
-  ShoppingCart,
-  Heart,
-  Star,
-  Minus,
-  Plus,
-  ArrowLeft,
-} from "lucide-react";
+import { ShoppingCart, Heart, Minus, Plus, ArrowLeft } from "lucide-react";
 import { Link, useParams, Navigate } from "react-router-dom";
 import { apiGet, apiPost, getImageUrl } from "../lib/utils";
 import { useAuthStore, useCartStore } from "../lib/store";
@@ -103,15 +96,14 @@ export default function ProductDetail() {
 
     // Nếu chưa đăng nhập → chỉ lưu local
     if (!token) {
-      addItem(
-        {
-          id: plant.id,
-          name: plant.name,
-          price: plant.price,
-          image: plant.image,
-        },
-        quantity
-      );
+      addItem({
+        productId: Number(plant.id),
+        name: plant.name,
+        price: plant.price,
+        image: plant.image,
+        quantity: quantity, // lấy từ state
+      });
+
       alert(
         `Đã thêm ${quantity} cây vào giỏ hàng! (Lưu tạm thời - hãy đăng nhập để lưu vĩnh viễn)`
       );
@@ -127,15 +119,13 @@ export default function ProductDetail() {
       });
 
       // Sau đó update local store
-      addItem(
-        {
-          id: plant.id,
-          name: plant.name,
-          price: plant.price,
-          image: plant.image,
-        },
-        quantity
-      );
+      addItem({
+        productId: Number(plant.id),
+        name: plant.name,
+        price: plant.price,
+        image: plant.image,
+        quantity: quantity, // lấy từ state
+      });
 
       alert(`✅ Đã thêm ${quantity} cây vào giỏ hàng thành công!`);
       setQuantity(1);
@@ -167,7 +157,6 @@ export default function ProductDetail() {
       <Header />
 
       <div className="max-w-7xl mx-auto px-4 py-8">
-
         {/* Quay lại */}
         <Link
           to="/shop"
@@ -205,18 +194,7 @@ export default function ProductDetail() {
                 </Button>
               </div>
 
-              <div className="flex items-center gap-4 mt-4">
-                <div className="flex">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className="h-6 w-6 fill-yellow-400 text-yellow-400"
-                    />
-                  ))}
-                </div>
-                <span className="text-lg font-medium text-gray-700">
-                  4.8
-                </span>
+              <div className="mt-4">
                 <Badge variant="secondary" className="text-sm px-3 py-1">
                   {plant.category}
                 </Badge>
@@ -293,10 +271,9 @@ export default function ProductDetail() {
         <Card className="border-0 shadow-xl">
           <CardContent className="p-8 lg:p-12">
             <Tabs defaultValue="care" className="w-full">
-              <TabsList className="grid w-full grid-cols-3 h-14 text-lg">
+              <TabsList className="grid w-full grid-cols-2 h-14 text-lg">
                 <TabsTrigger value="care">Hướng dẫn chăm sóc</TabsTrigger>
                 <TabsTrigger value="details">Thông tin chi tiết</TabsTrigger>
-                <TabsTrigger value="reviews">Đánh giá (124)</TabsTrigger>
               </TabsList>
 
               <TabsContent value="care" className="mt-10">
@@ -358,50 +335,6 @@ export default function ProductDetail() {
                     <span className="font-medium">Nổi bật:</span>{" "}
                     {plant.featured ? "Có" : "Không"}
                   </div>
-                </div>
-              </TabsContent>
-
-              <TabsContent value="reviews" className="mt-10">
-                <h3 className="text-2xl font-bold mb-8">Khách hàng nói gì</h3>
-                <div className="space-y-8">
-                  {[
-                    {
-                      name: "Lan Anh",
-                      rating: 5,
-                      text: "Cây đẹp lung linh, đóng gói cẩn thận, giao nhanh! Sẽ ủng hộ tiếp!",
-                    },
-                    {
-                      name: "Minh Quân",
-                      rating: 4,
-                      text: "Cây khỏe, lá xanh mướt. Hướng dẫn chăm sóc rất hữu ích cho newbie như mình.",
-                    },
-                  ].map((review) => (
-                    <div
-                      key={review.name}
-                      className="border-b pb-8 last:border-0"
-                    >
-                      <div className="flex items-center gap-4 mb-4">
-                        <div className="flex">
-                          {[...Array(5)].map((_, i) => (
-                            <Star
-                              key={i}
-                              className={`h-6 w-6 ${
-                                i < review.rating
-                                  ? "fill-yellow-400 text-yellow-400"
-                                  : "text-gray-300"
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        <span className="font-semibold text-lg">
-                          {review.name}
-                        </span>
-                      </div>
-                      <p className="text-gray-700 text-lg leading-relaxed">
-                        {review.text}
-                      </p>
-                    </div>
-                  ))}
                 </div>
               </TabsContent>
             </Tabs>

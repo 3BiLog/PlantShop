@@ -1,16 +1,58 @@
 import { useState, useEffect, useMemo } from "react";
-import { Eye, Filter, CheckCircle, Truck, Package as PackageIcon, Clock, TrendingUp, Star } from "lucide-react";
+import {
+  Eye,
+  Filter,
+  CheckCircle,
+  Truck,
+  Package as PackageIcon,
+  Clock,
+  TrendingUp,
+  Star,
+} from "lucide-react";
 import { Button } from "../../components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../../components/ui/tabs";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Textarea } from "../../components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui/dialog";
 import { toast } from "../../components/ui/use-toast";
-import { Leaf, Edit, Trash2, DollarSign, Package, Users, X, Calendar, TrendingUp as ChartIcon } from "lucide-react";
+import {
+  Leaf,
+  Edit,
+  Trash2,
+  DollarSign,
+  Package,
+  Users,
+  X,
+  Calendar,
+  TrendingUp as ChartIcon,
+} from "lucide-react";
 import { Navigate } from "react-router-dom";
 import { useAuthStore } from "../../lib/store";
 import { apiGet, apiPost, apiPut, apiDelete } from "../../lib/utils";
@@ -35,22 +77,22 @@ import {
 
 // ===== COLOR SCHEME =====
 const COLORS = {
-  primary: '#2D5A27',      // Xanh rừng sâu
-  secondary: '#F7F5F3',    // Kem ấm
-  accent: '#E8B4A0',       // Terracotta
-  white: '#FFFFFF',
+  primary: "#2D5A27", // Xanh rừng sâu
+  secondary: "#F7F5F3", // Kem ấm
+  accent: "#E8B4A0", // Terracotta
+  white: "#FFFFFF",
   gray: {
-    50: '#F9FAFB',
-    100: '#F3F4F6',
-    200: '#E5E7EB',
-    300: '#D1D5DB',
-    400: '#9CA3AF',
-    500: '#6B7280',
-    600: '#4B5563',
-    700: '#374151',
-    800: '#1F2937',
-    900: '#111827',
-  }
+    50: "#F9FAFB",
+    100: "#F3F4F6",
+    200: "#E5E7EB",
+    300: "#D1D5DB",
+    400: "#9CA3AF",
+    500: "#6B7280",
+    600: "#4B5563",
+    700: "#374151",
+    800: "#1F2937",
+    900: "#111827",
+  },
 };
 
 // ===== INTERFACES =====
@@ -111,78 +153,92 @@ interface Order {
 
 // 1. Biểu đồ doanh thu theo thời gian
 function RevenueChart({ orders }: { orders: Order[] }) {
-  const [timeRange, setTimeRange] = useState<'day' | 'month' | 'year'>('month');
-  
+  const [timeRange, setTimeRange] = useState<"day" | "month" | "year">("month");
+
   const revenueData = useMemo(() => {
     const now = new Date();
     const data = [];
-    
-    if (timeRange === 'day') {
+
+    if (timeRange === "day") {
       // Last 7 days
       for (let i = 6; i >= 0; i--) {
         const date = new Date();
         date.setDate(now.getDate() - i);
-        const dateStr = date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
-        
-        const dailyOrders = orders.filter(order => {
-          const orderDate = new Date(order.createdAt || order.created_at || '');
+        const dateStr = date.toLocaleDateString("vi-VN", {
+          day: "2-digit",
+          month: "2-digit",
+        });
+
+        const dailyOrders = orders.filter((order) => {
+          const orderDate = new Date(order.createdAt || order.created_at || "");
           return orderDate.toDateString() === date.toDateString();
         });
-        
-        const revenue = dailyOrders.reduce((sum, order) => 
-          sum + getTotalPrice(order), 0
+
+        const revenue = dailyOrders.reduce(
+          (sum, order) => sum + getTotalPrice(order),
+          0
         );
-        
+
         data.push({ date: dateStr, revenue });
       }
-    } 
-    else if (timeRange === 'month') {
+    } else if (timeRange === "month") {
       // Last 6 months
       for (let i = 5; i >= 0; i--) {
         const date = new Date();
         date.setMonth(now.getMonth() - i);
-        const monthStr = date.toLocaleDateString('vi-VN', { month: 'short', year: 'numeric' });
-        
-        const monthlyOrders = orders.filter(order => {
-          const orderDate = new Date(order.createdAt || order.created_at || '');
-          return orderDate.getMonth() === date.getMonth() && 
-                 orderDate.getFullYear() === date.getFullYear();
+        const monthStr = date.toLocaleDateString("vi-VN", {
+          month: "short",
+          year: "numeric",
         });
-        
-        const revenue = monthlyOrders.reduce((sum, order) => 
-          sum + getTotalPrice(order), 0
+
+        const monthlyOrders = orders.filter((order) => {
+          const orderDate = new Date(order.createdAt || order.created_at || "");
+          return (
+            orderDate.getMonth() === date.getMonth() &&
+            orderDate.getFullYear() === date.getFullYear()
+          );
+        });
+
+        const revenue = monthlyOrders.reduce(
+          (sum, order) => sum + getTotalPrice(order),
+          0
         );
-        
+
         data.push({ date: monthStr, revenue });
       }
-    }
-    else if (timeRange === 'year') {
+    } else if (timeRange === "year") {
       // Last 5 years
       for (let i = 4; i >= 0; i--) {
         const year = now.getFullYear() - i;
-        const yearlyOrders = orders.filter(order => {
-          const orderDate = new Date(order.createdAt || order.created_at || '');
+        const yearlyOrders = orders.filter((order) => {
+          const orderDate = new Date(order.createdAt || order.created_at || "");
           return orderDate.getFullYear() === year;
         });
-        
-        const revenue = yearlyOrders.reduce((sum, order) => 
-          sum + getTotalPrice(order), 0
+
+        const revenue = yearlyOrders.reduce(
+          (sum, order) => sum + getTotalPrice(order),
+          0
         );
-        
+
         data.push({ date: `${year}`, revenue });
       }
     }
-    
+
     return data;
   }, [orders, timeRange]);
-  
+
   return (
     <Card className="lg:col-span-2">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium">Doanh thu theo thời gian</CardTitle>
+        <CardTitle className="text-sm font-medium">
+          Doanh thu theo thời gian
+        </CardTitle>
         <div className="flex items-center gap-2">
           <ChartIcon className="h-4 w-4 text-green-600" />
-          <Select value={timeRange} onValueChange={(v: 'day' | 'month' | 'year') => setTimeRange(v)}>
+          <Select
+            value={timeRange}
+            onValueChange={(v: "day" | "month" | "year") => setTimeRange(v)}
+          >
             <SelectTrigger className="w-[120px] h-8">
               <SelectValue />
             </SelectTrigger>
@@ -202,20 +258,19 @@ function RevenueChart({ orders }: { orders: Order[] }) {
               margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis 
-                dataKey="date" 
-                tick={{ fontSize: 12 }}
-                tickMargin={10}
-              />
-              <YAxis 
+              <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={10} />
+              <YAxis
                 tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
                 tick={{ fontSize: 12 }}
               />
-              <Tooltip 
-                formatter={(value) => [`${Number(value).toLocaleString()}đ`, 'Doanh thu']}
+              <Tooltip
+                formatter={(value) => [
+                  `${Number(value).toLocaleString()}đ`,
+                  "Doanh thu",
+                ]}
                 labelFormatter={(label) => `Thời gian: ${label}`}
               />
-              <Legend />
+
               <Area
                 type="monotone"
                 dataKey="revenue"
@@ -227,8 +282,8 @@ function RevenueChart({ orders }: { orders: Order[] }) {
               />
               <defs>
                 <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.8} />
+                  <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                 </linearGradient>
               </defs>
             </AreaChart>
@@ -240,32 +295,42 @@ function RevenueChart({ orders }: { orders: Order[] }) {
 }
 
 // 2. Top 4 cây cảnh bán chạy
-function TopProductsChart({ orders, products }: { orders: Order[], products: Plant[] }) {
+function TopProductsChart({
+  orders,
+  products,
+}: {
+  orders: Order[];
+  products: Plant[];
+}) {
   const topProducts = useMemo(() => {
     if (orders.length === 0) {
       return [];
     }
-    
-    const productSales = new Map<string | number, { 
-      id: string | number; 
-      name: string; 
-      quantity: number; 
-      revenue: number;
-      image?: string;
-    }>();
-    
+
+    const productSales = new Map<
+      string | number,
+      {
+        id: string | number;
+        name: string;
+        quantity: number;
+        revenue: number;
+        image?: string;
+      }
+    >();
+
     orders.forEach((order) => {
       try {
         const items = getOrderItems(order);
-        
+
         if (items.length === 0) {
           return;
         }
-        
+
         items.forEach((item) => {
-          const productId = item.productId;
+          const productId = item.productId || item.product_id || item.id;
+
           if (!productId) return;
-          
+
           const current = productSales.get(productId) || {
             id: productId,
             name: item.name,
@@ -273,7 +338,7 @@ function TopProductsChart({ orders, products }: { orders: Order[], products: Pla
             revenue: 0,
             image: item.image,
           };
-          
+
           current.quantity += item.quantity;
           current.revenue += item.quantity * Number(item.price);
           productSales.set(productId, current);
@@ -282,97 +347,104 @@ function TopProductsChart({ orders, products }: { orders: Order[], products: Pla
         console.error("Error processing order:", error);
       }
     });
-    
+
     const sorted = Array.from(productSales.values())
       .sort((a, b) => b.quantity - a.quantity)
       .slice(0, 4);
-    
+
     return sorted;
   }, [orders]);
-  
-  const chartData = topProducts.map(product => ({
-    name: product.name.length > 15 ? product.name.substring(0, 15) + '...' : product.name,
+
+  const chartData = topProducts.map((product) => ({
+    name:
+      product.name.length > 15
+        ? product.name.substring(0, 15) + "..."
+        : product.name,
     quantity: product.quantity,
     revenue: product.revenue,
   }));
-  
-  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
-  
+
+  const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884d8"];
+
   return (
-    <Card>
+    <Card className="h-full">
+      {" "}
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium">Top 4 sản phẩm bán chạy</CardTitle>
+        <CardTitle className="text-sm font-medium">
+          Top 4 sản phẩm bán chạy
+        </CardTitle>
         <Star className="h-4 w-4 text-yellow-600" />
       </CardHeader>
-      <CardContent>
-        <div className="h-[300px]">
-          {topProducts.length > 0 ? (
-            <>
-              <ResponsiveContainer width="100%" height="60%">
+      <CardContent className="h-[300px]">
+        {topProducts.length > 0 ? (
+          <div className="grid grid-cols-2 gap-6 h-full items-center">
+            {/* LEFT – PIE */}
+            <div className="flex justify-center items-center">
+              <ResponsiveContainer width={240} height={240}>
                 <PieChart>
                   <Pie
                     data={chartData}
                     cx="50%"
                     cy="50%"
-                    labelLine={false}
-                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={80}
-                    fill="#8884d8"
+                    innerRadius={60}
+                    outerRadius={95}
+                    paddingAngle={2}
                     dataKey="quantity"
                   >
-                    {chartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    {chartData.map((_, index) => (
+                      <Cell key={index} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip 
-                    formatter={(value, name) => {
-                      if (name === 'quantity') return [value, 'Số lượng bán'];
-                      if (name === 'revenue') return [`${Number(value).toLocaleString()}đ`, 'Doanh thu'];
-                      return value;
-                    }}
-                  />
-                  <Legend />
+                  <Tooltip formatter={(value) => [`${value}`, "Đã bán"]} />
                 </PieChart>
               </ResponsiveContainer>
-              
-              {/* Chi tiết top sản phẩm */}
-              <div className="mt-4 space-y-3">
-                {topProducts.map((product, index) => (
-                  <div key={product.id} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded">
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
-                      style={{ backgroundColor: COLORS[index % COLORS.length] }}>
+            </div>
+
+            {/* RIGHT – LIST */}
+            <div className="space-y-4">
+              {topProducts.map((product, index) => (
+                <div
+                  key={product.id}
+                  className="flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
+                      style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                    >
                       {index + 1}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm truncate">{product.name}</p>
-                      <div className="flex justify-between text-xs text-gray-600">
-                        <span>Đã bán: {product.quantity}</span>
-                        <span>{product.revenue.toLocaleString()}đ</span>
-                      </div>
+                    </span>
+                    <div>
+                      <p className="font-medium text-sm">{product.name}</p>
+                      <p className="text-xs text-gray-500">
+                        Đã bán: {product.quantity}
+                      </p>
                     </div>
                   </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="h-full flex flex-col items-center justify-center text-gray-400">
-              <PackageIcon className="h-12 w-12 mb-2" />
-              <p>Chưa có dữ liệu bán hàng</p>
-              <p className="text-xs mt-2">Số đơn hàng: {orders.length}</p>
+                  <span className="font-semibold text-sm">
+                    {product.revenue.toLocaleString()}đ
+                  </span>
+                </div>
+              ))}
             </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center text-gray-400">
+            <PackageIcon className="h-12 w-12 mb-2" />
+            <p>Chưa có dữ liệu bán hàng</p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
 }
 
 // ===== ORDER MANAGEMENT COMPONENT =====
-function OrderManagement({ 
-  orders, 
-  setOrders 
-}: { 
-  orders: Order[]; 
+function OrderManagement({
+  orders,
+  setOrders,
+}: {
+  orders: Order[];
   setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
 }) {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -384,16 +456,20 @@ function OrderManagement({
     try {
       setLoading(true);
       await apiPut(`/api/orders/${orderId}`, { status: newStatus });
-      
-      setOrders(prev => prev.map(o => 
-        getOrderId(o) === orderId ? { ...o, status: newStatus } : o
-      ));
-      
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          getOrderId(o) === orderId ? { ...o, status: newStatus } : o
+        )
+      );
+
       toast({
         title: "Cập nhật thành công!",
-        description: `Đơn hàng #${orderId.slice(-6)} đã chuyển sang ${STATUS_MAP[newStatus]?.label}`,
+        description: `Đơn hàng #${orderId.slice(-6)} đã chuyển sang ${
+          STATUS_MAP[newStatus]?.label
+        }`,
       });
-      
+
       // Keep dialog open to show updated info
       if (selectedOrder) {
         setSelectedOrder({ ...selectedOrder, status: newStatus });
@@ -409,23 +485,29 @@ function OrderManagement({
     }
   };
 
-  const filteredOrders = statusFilter === "all" 
-    ? orders 
-    : orders.filter(o => o.status === statusFilter);
+  const filteredOrders =
+    statusFilter === "all"
+      ? orders
+      : orders.filter((o) => o.status === statusFilter);
 
   const stats = {
     total: orders.length,
-    pending: orders.filter(o => o.status === "pending").length,
-    confirmed: orders.filter(o => o.status === "confirmed").length,
-    shipping: orders.filter(o => o.status === "shipping").length,
-    completed: orders.filter(o => o.status === "completed" || o.status === "paid").length,
+    pending: orders.filter((o) => o.status === "pending").length,
+    confirmed: orders.filter((o) => o.status === "confirmed").length,
+    shipping: orders.filter((o) => o.status === "shipping").length,
+    completed: orders.filter(
+      (o) => o.status === "completed" || o.status === "paid"
+    ).length,
   };
 
   return (
     <div className="space-y-6">
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setStatusFilter("all")}>
+        <Card
+          className="hover:shadow-md transition-shadow cursor-pointer"
+          onClick={() => setStatusFilter("all")}
+        >
           <CardContent className="p-4">
             <div className="text-center">
               <p className="text-sm text-gray-600">Tổng đơn</p>
@@ -433,35 +515,55 @@ function OrderManagement({
             </div>
           </CardContent>
         </Card>
-        <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setStatusFilter("pending")}>
+        <Card
+          className="hover:shadow-md transition-shadow cursor-pointer"
+          onClick={() => setStatusFilter("pending")}
+        >
           <CardContent className="p-4">
             <div className="text-center">
               <p className="text-sm text-gray-600">Chờ xác nhận</p>
-              <p className="text-2xl font-bold text-yellow-600">{stats.pending}</p>
+              <p className="text-2xl font-bold text-yellow-600">
+                {stats.pending}
+              </p>
             </div>
           </CardContent>
         </Card>
-        <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setStatusFilter("confirmed")}>
+        <Card
+          className="hover:shadow-md transition-shadow cursor-pointer"
+          onClick={() => setStatusFilter("confirmed")}
+        >
           <CardContent className="p-4">
             <div className="text-center">
               <p className="text-sm text-gray-600">Đã xác nhận</p>
-              <p className="text-2xl font-bold text-blue-600">{stats.confirmed}</p>
+              <p className="text-2xl font-bold text-blue-600">
+                {stats.confirmed}
+              </p>
             </div>
           </CardContent>
         </Card>
-        <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setStatusFilter("shipping")}>
+        <Card
+          className="hover:shadow-md transition-shadow cursor-pointer"
+          onClick={() => setStatusFilter("shipping")}
+        >
           <CardContent className="p-4">
             <div className="text-center">
               <p className="text-sm text-gray-600">Đang giao</p>
-              <p className="text-2xl font-bold text-purple-600">{stats.shipping}</p>
+              <p className="text-2xl font-bold text-purple-600">
+                {stats.shipping}
+              </p>
             </div>
           </CardContent>
         </Card>
-        <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setStatusFilter("completed")}>
+        <Card
+          className="hover:shadow-md transition-shadow cursor-pointer"
+          onClick={() => setStatusFilter("completed")}
+        >
           <CardContent className="p-4">
             <div className="text-center">
               <p className="text-sm text-gray-600">Hoàn thành</p>
-              <p className="text-2xl font-bold text-green-600">{stats.completed}</p>
+              <p className="text-2xl font-bold text-green-600">
+                {stats.completed}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -503,13 +605,17 @@ function OrderManagement({
             const orderId = getOrderId(order);
             const displayId = orderId.length > 6 ? orderId.slice(-6) : orderId;
             const StatusIcon = STATUS_MAP[order.status]?.icon || PackageIcon;
-            
+
             return (
               <Card key={orderId} className="hover:shadow-md transition-shadow">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4 flex-1">
-                      <div className={`p-3 rounded-full ${STATUS_MAP[order.status]?.color || "bg-gray-100"}`}>
+                      <div
+                        className={`p-3 rounded-full ${
+                          STATUS_MAP[order.status]?.color || "bg-gray-100"
+                        }`}
+                      >
                         <StatusIcon className="h-5 w-5" />
                       </div>
                       <div>
@@ -523,7 +629,7 @@ function OrderManagement({
                         </div>
                       </div>
                     </div>
-                    
+
                     <div className="flex items-center gap-4">
                       <div className="text-right">
                         <p className="font-bold text-xl text-green-600">
@@ -533,7 +639,11 @@ function OrderManagement({
                           <Badge className={STATUS_MAP[order.status]?.color}>
                             {STATUS_MAP[order.status]?.label || order.status}
                           </Badge>
-                          <Badge className={PAYMENT_STATUS_MAP[getPaymentStatus(order)]?.color}>
+                          <Badge
+                            className={
+                              PAYMENT_STATUS_MAP[getPaymentStatus(order)]?.color
+                            }
+                          >
                             {PAYMENT_STATUS_MAP[getPaymentStatus(order)]?.label}
                           </Badge>
                         </div>
@@ -560,9 +670,12 @@ function OrderManagement({
 
       {/* Order Detail Dialog */}
       <Dialog open={openDetail} onOpenChange={setOpenDetail}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-white text-black">
           <DialogHeader>
-            <DialogTitle>Chi tiết đơn hàng #{selectedOrder ? getOrderId(selectedOrder).slice(-6) : ""}</DialogTitle>
+            <DialogTitle>
+              Chi tiết đơn hàng #
+              {selectedOrder ? getOrderId(selectedOrder).slice(-6) : ""}
+            </DialogTitle>
             <DialogDescription>
               Quản lý và cập nhật trạng thái đơn hàng
             </DialogDescription>
@@ -578,15 +691,25 @@ function OrderManagement({
                 </div>
                 <div>
                   <Label className="text-gray-600">Ngày đặt</Label>
-                  <p className="font-semibold">{getCreatedDate(selectedOrder)}</p>
+                  <p className="font-semibold">
+                    {getCreatedDate(selectedOrder)}
+                  </p>
                 </div>
                 <div>
-                  <Label className="text-gray-600">Phương thức thanh toán</Label>
-                  <p className="font-semibold">{getPaymentMethod(selectedOrder)}</p>
+                  <Label className="text-gray-600">
+                    Phương thức thanh toán
+                  </Label>
+                  <p className="font-semibold">
+                    {getPaymentMethod(selectedOrder)}
+                  </p>
                 </div>
                 <div>
                   <Label className="text-gray-600">Trạng thái thanh toán</Label>
-                  <Badge className={PAYMENT_STATUS_MAP[getPaymentStatus(selectedOrder)]?.color}>
+                  <Badge
+                    className={
+                      PAYMENT_STATUS_MAP[getPaymentStatus(selectedOrder)]?.color
+                    }
+                  >
                     {PAYMENT_STATUS_MAP[getPaymentStatus(selectedOrder)]?.label}
                   </Badge>
                 </div>
@@ -595,8 +718,12 @@ function OrderManagement({
               {/* Shipping Address */}
               <div>
                 <Label className="text-gray-600">Địa chỉ giao hàng</Label>
-                <p className="font-semibold">{getShippingAddress(selectedOrder)}</p>
-                <p className="text-sm text-gray-600 mt-1">SĐT: {getPhone(selectedOrder)}</p>
+                <p className="font-semibold">
+                  {getShippingAddress(selectedOrder)}
+                </p>
+                <p className="text-sm text-gray-600 mt-1">
+                  SĐT: {getPhone(selectedOrder)}
+                </p>
               </div>
 
               {/* Order Items */}
@@ -604,20 +731,31 @@ function OrderManagement({
                 <Label className="text-gray-600 mb-3 block">Sản phẩm</Label>
                 <div className="space-y-3">
                   {getOrderItems(selectedOrder).map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
+                    <div
+                      key={idx}
+                      className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg"
+                    >
                       <img
-                        src={item.image ? `http://localhost:5000${item.image}` : "/placeholder.jpg"}
+                        src={
+                          item.image
+                            ? `http://localhost:5000${item.image}`
+                            : "/placeholder.jpg"
+                        }
                         alt={item.name}
                         className="w-16 h-16 object-cover rounded"
                       />
                       <div className="flex-1">
                         <p className="font-medium">{item.name}</p>
                         <p className="text-sm text-gray-600">
-                          {item.quantity} × {Number(item.price).toLocaleString("vi-VN")}₫
+                          {item.quantity} ×{" "}
+                          {Number(item.price).toLocaleString("vi-VN")}₫
                         </p>
                       </div>
                       <p className="font-semibold">
-                        {(item.quantity * Number(item.price)).toLocaleString("vi-VN")}₫
+                        {(item.quantity * Number(item.price)).toLocaleString(
+                          "vi-VN"
+                        )}
+                        ₫
                       </p>
                     </div>
                   ))}
@@ -640,16 +778,21 @@ function OrderManagement({
                 <Select
                   value={selectedOrder.status}
                   onValueChange={(newStatus) => {
-                    if (confirm(`Xác nhận chuyển sang trạng thái "${STATUS_MAP[newStatus]?.label}"?`)) {
+                    if (
+                      confirm(
+                        `Xác nhận chuyển sang trạng thái "${STATUS_MAP[newStatus]?.label}"?`
+                      )
+                    ) {
                       handleUpdateStatus(getOrderId(selectedOrder), newStatus);
                     }
                   }}
                   disabled={loading}
                 >
-                  <SelectTrigger className="mt-2">
+                  <SelectTrigger className="mt-2 bg-white text-black border">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+
+                  <SelectContent className="bg-white text-black border shadow-lg">
                     <SelectItem value="pending">Chờ xác nhận</SelectItem>
                     <SelectItem value="confirmed">Đã xác nhận</SelectItem>
                     <SelectItem value="shipping">Đang giao hàng</SelectItem>
@@ -673,11 +816,11 @@ function OrderManagement({
 }
 
 // ===== PRODUCT ITEM COMPONENT =====
-function ProductItem({ 
-  plant, 
-  onUpdate, 
-  onDelete 
-}: { 
+function ProductItem({
+  plant,
+  onUpdate,
+  onDelete,
+}: {
   plant: Plant;
   onUpdate: (id: string | number, data: any) => Promise<void>;
   onDelete: (id: string | number) => Promise<void>;
@@ -696,7 +839,7 @@ function ProductItem({
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Validation
     if (!editingLocal.name?.trim()) {
       toast({
@@ -716,7 +859,11 @@ function ProductItem({
       return;
     }
 
-    if (editingLocal.stock === undefined || editingLocal.stock === "" || Number(editingLocal.stock) < 0) {
+    if (
+      editingLocal.stock === undefined ||
+      editingLocal.stock === "" ||
+      Number(editingLocal.stock) < 0
+    ) {
       toast({
         title: "Lỗi",
         description: "Số lượng không hợp lệ",
@@ -783,7 +930,8 @@ function ProductItem({
                     </p>
                   )}
                   <p className="text-sm text-gray-600">
-                    {CATEGORIES.find(c => c.id === plant.category_id)?.name || plant.category}
+                    {CATEGORIES.find((c) => c.id === plant.category_id)?.name ||
+                      plant.category}
                   </p>
                   <p className="text-green-600 font-bold mt-2">
                     {plant.price.toLocaleString()}đ
@@ -828,13 +976,22 @@ function ProductItem({
       <Dialog open={openEdit} onOpenChange={setOpenEdit}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold" style={{ color: COLORS.primary }}>Sửa sản phẩm</DialogTitle>
-            <DialogDescription className="text-gray-600">Cập nhật thông tin sản phẩm</DialogDescription>
+            <DialogTitle
+              className="text-xl font-bold"
+              style={{ color: COLORS.primary }}
+            >
+              Sửa sản phẩm
+            </DialogTitle>
+            <DialogDescription className="text-gray-600">
+              Cập nhật thông tin sản phẩm
+            </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleUpdate} className="space-y-4">
             <div>
-              <Label className="font-medium" style={{ color: COLORS.primary }}>Tên *</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>
+                Tên *
+              </Label>
               <Input
                 value={editingLocal.name}
                 onChange={(e) =>
@@ -842,12 +999,13 @@ function ProductItem({
                 }
                 required
                 className="mt-1"
-                  
               />
             </div>
 
             <div>
-              <Label className="font-medium" style={{ color: COLORS.primary }}>Giá *</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>
+                Giá *
+              </Label>
               <Input
                 type="number"
                 value={editingLocal.price}
@@ -857,30 +1015,35 @@ function ProductItem({
                 required
                 min="0"
                 className="mt-1"
-                  
               />
             </div>
 
             <div>
-              <Label className="font-medium" style={{ color: COLORS.primary }}>Số lượng *</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>
+                Số lượng *
+              </Label>
               <Input
                 type="number"
                 value={editingLocal.stock ?? ""}
                 onChange={(e) =>
                   setEditingLocal({
                     ...editingLocal,
-                    stock: e.target.value === "" ? undefined : Number(e.target.value),
+                    stock:
+                      e.target.value === ""
+                        ? undefined
+                        : Number(e.target.value),
                   })
                 }
                 required
                 min="0"
                 className="mt-1"
-                  
               />
             </div>
 
             <div>
-              <Label className="font-medium" style={{ color: COLORS.primary }}>Danh mục *</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>
+                Danh mục *
+              </Label>
               <Select
                 value={
                   editingLocal.category_id !== undefined
@@ -894,7 +1057,7 @@ function ProductItem({
                   })
                 }
               >
-                <SelectTrigger className="mt-1"   >
+                <SelectTrigger className="mt-1">
                   <SelectValue placeholder="Chọn danh mục" />
                 </SelectTrigger>
                 <SelectContent className="z-[99999] bg-white/95 backdrop-blur-sm">
@@ -908,7 +1071,9 @@ function ProductItem({
             </div>
 
             <div>
-              <Label className="font-medium" style={{ color: COLORS.primary }}>Mô tả</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>
+                Mô tả
+              </Label>
               <Textarea
                 value={editingLocal.description || ""}
                 onChange={(e) =>
@@ -919,12 +1084,13 @@ function ProductItem({
                 }
                 rows={3}
                 className="mt-1"
-                  
               />
             </div>
 
             <div>
-              <Label className="font-medium" style={{ color: COLORS.primary }}>Ảnh mới (nếu muốn thay)</Label>
+              <Label className="font-medium" style={{ color: COLORS.primary }}>
+                Ảnh mới (nếu muốn thay)
+              </Label>
               <Input
                 type="file"
                 multiple
@@ -939,7 +1105,6 @@ function ProductItem({
                   })
                 }
                 className="mt-1"
-                  
               />
               <div className="mt-2 flex gap-2 flex-wrap">
                 {(editingLocal.newImages || []).map((f: File, i: number) => (
@@ -985,7 +1150,13 @@ function ProductItem({
                 id="featured-edit"
                 className="w-4 h-4 rounded"
               />
-              <Label htmlFor="featured-edit" className="font-medium" style={{ color: COLORS.primary }}>Nổi bật</Label>
+              <Label
+                htmlFor="featured-edit"
+                className="font-medium"
+                style={{ color: COLORS.primary }}
+              >
+                Nổi bật
+              </Label>
             </div>
 
             <DialogFooter className="gap-2">
@@ -1016,16 +1187,23 @@ function ProductItem({
       <Dialog open={openDelete} onOpenChange={setOpenDelete}>
         <DialogContent className="bg-white sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold" style={{ color: COLORS.primary }}>
+            <DialogTitle
+              className="text-xl font-bold"
+              style={{ color: COLORS.primary }}
+            >
               Xác nhận xóa
             </DialogTitle>
             <DialogDescription className="text-gray-600 pt-2">
-              Bạn có chắc muốn xóa "<span className="font-semibold" style={{ color: COLORS.primary }}>{plant.name}</span>"? Hành động này không thể hoàn tác.
+              Bạn có chắc muốn xóa "
+              <span className="font-semibold" style={{ color: COLORS.primary }}>
+                {plant.name}
+              </span>
+              "? Hành động này không thể hoàn tác.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => setOpenDelete(false)}
               disabled={loading}
               className="hover:bg-gray-50 transition-colors"
@@ -1033,7 +1211,7 @@ function ProductItem({
             >
               Hủy
             </Button>
-            <Button 
+            <Button
               onClick={handleDelete}
               disabled={loading}
               className="text-white hover:opacity-90 transition-opacity"
@@ -1057,12 +1235,36 @@ const CATEGORIES = [
 ];
 
 const STATUS_MAP: Record<string, any> = {
-  pending: { label: "Chờ xác nhận", color: "bg-yellow-100 text-yellow-800", icon: Clock },
-  confirmed: { label: "Đã xác nhận", color: "bg-blue-100 text-blue-800", icon: CheckCircle },
-  shipping: { label: "Đang giao", color: "bg-purple-100 text-purple-800", icon: Truck },
-  completed: { label: "Hoàn thành", color: "bg-green-100 text-green-800", icon: PackageIcon },
-  paid: { label: "Đã thanh toán", color: "bg-green-100 text-green-800", icon: CheckCircle },
-  canceled: { label: "Đã hủy", color: "bg-red-100 text-red-800", icon: PackageIcon },
+  pending: {
+    label: "Chờ xác nhận",
+    color: "bg-yellow-100 text-yellow-800",
+    icon: Clock,
+  },
+  confirmed: {
+    label: "Đã xác nhận",
+    color: "bg-blue-100 text-blue-800",
+    icon: CheckCircle,
+  },
+  shipping: {
+    label: "Đang giao",
+    color: "bg-purple-100 text-purple-800",
+    icon: Truck,
+  },
+  completed: {
+    label: "Hoàn thành",
+    color: "bg-green-100 text-green-800",
+    icon: PackageIcon,
+  },
+  paid: {
+    label: "Đã thanh toán",
+    color: "bg-green-100 text-green-800",
+    icon: CheckCircle,
+  },
+  canceled: {
+    label: "Đã hủy",
+    color: "bg-red-100 text-red-800",
+    icon: PackageIcon,
+  },
 };
 
 const PAYMENT_STATUS_MAP: Record<string, any> = {
@@ -1080,7 +1282,7 @@ const getOrderId = (order: Order): string => {
 
 const getTotalPrice = (order: Order): number => {
   const price = order.totalPrice || order.total_price;
-  if (typeof price === 'string') {
+  if (typeof price === "string") {
     return Number(price) || 0;
   }
   return Number(price || 0);
@@ -1090,48 +1292,48 @@ const getOrderItems = (order: Order): OrderItem[] => {
   if (!order.items) {
     return [];
   }
-  
+
   try {
     // Nếu items là string JSON
-    if (typeof order.items === 'string') {
+    if (typeof order.items === "string") {
       const parsed = JSON.parse(order.items);
-      
+
       // Nếu parsed là mảng, trả về luôn
       if (Array.isArray(parsed)) {
         return parsed.map((item: any) => ({
           productId: item.productId || item.product_id || item.id || 0,
-          name: item.name || 'Sản phẩm không tên',
+          name: item.name || "Sản phẩm không tên",
           price: item.price || 0,
           quantity: item.quantity || 0,
-          image: item.image || item.images?.[0] || ''
+          image: item.image || item.images?.[0] || "",
         }));
       }
-      
+
       // Nếu parsed là object có items property
       if (parsed.items && Array.isArray(parsed.items)) {
         return parsed.items.map((item: any) => ({
           productId: item.productId || item.product_id || item.id || 0,
-          name: item.name || 'Sản phẩm không tên',
+          name: item.name || "Sản phẩm không tên",
           price: item.price || 0,
           quantity: item.quantity || 0,
-          image: item.image || item.images?.[0] || ''
+          image: item.image || item.images?.[0] || "",
         }));
       }
-      
+
       return [];
     }
-    
+
     // Nếu items là mảng
     if (Array.isArray(order.items)) {
       return order.items.map((item: any) => ({
         productId: item.productId || item.product_id || item.id || 0,
-        name: item.name || 'Sản phẩm không tên',
+        name: item.name || "Sản phẩm không tên",
         price: item.price || 0,
         quantity: item.quantity || 0,
-        image: item.image || item.images?.[0] || ''
+        image: item.image || item.images?.[0] || "",
       }));
     }
-    
+
     return [];
   } catch (error) {
     console.error("Lỗi parse order items:", error);
@@ -1140,7 +1342,12 @@ const getOrderItems = (order: Order): OrderItem[] => {
 };
 
 const getUserName = (order: Order): string => {
-  return order.user?.name || order.user_name || order.customer_name || "Khách vãng lai";
+  return (
+    order.user?.name ||
+    order.user_name ||
+    order.customer_name ||
+    "Khách vãng lai"
+  );
 };
 
 const getCreatedDate = (order: Order): string => {
@@ -1152,7 +1359,7 @@ const getCreatedDate = (order: Order): string => {
       month: "2-digit",
       day: "2-digit",
       hour: "2-digit",
-      minute: "2-digit"
+      minute: "2-digit",
     });
   } catch {
     return dateStr;
@@ -1206,14 +1413,14 @@ export default function Dashboard() {
           apiGet<Plant[]>("/api/products"),
           apiGet<OrderResponse>("/api/orders"),
         ]);
-        
+
         const normalized = (prods || []).map((p: any) => ({
           ...p,
           images: p.images || (p.image ? [p.image] : []),
         }));
-        
+
         const ordersArray = ordsData?.orders || ordsData || [];
-        
+
         setProducts(normalized);
         setOrders(ordersArray);
       } catch (err: any) {
@@ -1230,12 +1437,23 @@ export default function Dashboard() {
   }, []);
 
   // ✅ TÍNH TOÁN ordersArray và totalRevenue
-  const { ordersArray, totalRevenue } = useMemo(() => {
+  const { ordersArray, validOrders, totalRevenue } = useMemo(() => {
     const arr = Array.isArray(orders) ? orders : [];
-    const revenue = arr.reduce((sum, order) => {
+
+    // ✅ CHỈ LẤY ĐƠN HỢP LỆ
+    const valid = arr.filter(
+      (o) => o.status === "completed" || o.status === "paid"
+    );
+
+    const revenue = valid.reduce((sum, order) => {
       return sum + getTotalPrice(order);
     }, 0);
-    return { ordersArray: arr, totalRevenue: revenue };
+
+    return {
+      ordersArray: arr,
+      validOrders: valid,
+      totalRevenue: revenue,
+    };
   }, [orders]);
 
   // Reset form
@@ -1253,7 +1471,7 @@ export default function Dashboard() {
 
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const name = (newPlant.name || "").trim();
     const price = Number(newPlant.price || 0);
     const stock = Number(newPlant.stock || 0);
@@ -1315,7 +1533,7 @@ export default function Dashboard() {
       formData.append("careInstructions", newPlant.careInstructions || "");
       formData.append("stock", String(stock));
       formData.append("featured", newPlant.featured ? "true" : "false");
-      
+
       (newPlant.images as File[]).forEach((f: File) =>
         formData.append("images", f)
       );
@@ -1333,7 +1551,7 @@ export default function Dashboard() {
         title: "Thành công!",
         description: `"${created.name}" đã được thêm vào kho!`,
       });
-      
+
       resetNewPlant();
     } catch (err: any) {
       toast({
@@ -1346,7 +1564,10 @@ export default function Dashboard() {
     }
   };
 
-  const handleUpdateProduct = async (id: string | number, editingLocal: any) => {
+  const handleUpdateProduct = async (
+    id: string | number,
+    editingLocal: any
+  ) => {
     if (editingLocal.newImages && editingLocal.newImages.length > 0) {
       // Update with new images
       const formData = new FormData();
@@ -1357,24 +1578,22 @@ export default function Dashboard() {
       formData.append("careInstructions", editingLocal.careInstructions || "");
       formData.append("featured", editingLocal.featured ? "true" : "false");
       formData.append("stock", String(editingLocal.stock || 0));
-      
-      editingLocal.newImages.forEach((f: File) =>
-        formData.append("images", f)
-      );
+
+      editingLocal.newImages.forEach((f: File) => formData.append("images", f));
 
       const updated = await apiPut<any>(`/api/products/${id}`, formData);
       const updatedNormalized: Plant = {
         ...updated,
         images: updated.images || (updated.image ? [updated.image] : []),
       };
-      
+
       setProducts((prev) =>
         prev.map((p) => ((p._id || p.id) === id ? updatedNormalized : p))
       );
-      
-      toast({ 
-        title: "Cập nhật thành công!", 
-        description: updated.name 
+
+      toast({
+        title: "Cập nhật thành công!",
+        description: updated.name,
       });
     } else {
       // Update without new images
@@ -1393,14 +1612,14 @@ export default function Dashboard() {
         ...updated,
         images: updated.images || (updated.image ? [updated.image] : []),
       };
-      
+
       setProducts((prev) =>
         prev.map((p) => ((p._id || p.id) === id ? updatedNormalized : p))
       );
-      
-      toast({ 
-        title: "Cập nhật thành công!", 
-        description: updated.name 
+
+      toast({
+        title: "Cập nhật thành công!",
+        description: updated.name,
       });
     }
   };
@@ -1408,8 +1627,8 @@ export default function Dashboard() {
   const handleDeleteProduct = async (id: string | number) => {
     await apiDelete(`/api/products/${id}`);
     setProducts((prev) => prev.filter((p) => (p._id || p.id) !== id));
-    
-    const deletedProduct = products.find(p => (p._id || p.id) === id);
+
+    const deletedProduct = products.find((p) => (p._id || p.id) === id);
     toast({
       title: "Đã xóa!",
       description: `${deletedProduct?.name} đã bị xóa vĩnh viễn`,
@@ -1475,8 +1694,8 @@ export default function Dashboard() {
 
         {/* ✅ BIỂU ĐỒ */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          <RevenueChart orders={ordersArray} />
-          <TopProductsChart orders={ordersArray} products={products} />
+          <RevenueChart orders={validOrders} />
+          <TopProductsChart orders={validOrders} products={products} />
         </div>
 
         {/* Tabs */}
@@ -1505,7 +1724,7 @@ export default function Dashboard() {
                         required
                       />
                     </div>
-                    
+
                     <div>
                       <Label>Giá *</Label>
                       <Input
@@ -1521,7 +1740,7 @@ export default function Dashboard() {
                         min="0"
                       />
                     </div>
-                    
+
                     <div>
                       <Label>Số lượng *</Label>
                       <Input
@@ -1565,7 +1784,7 @@ export default function Dashboard() {
                         </SelectContent>
                       </Select>
                     </div>
-                    
+
                     <div>
                       <Label>Mô tả</Label>
                       <Textarea
@@ -1640,7 +1859,7 @@ export default function Dashboard() {
                       />
                       <Label htmlFor="featured-new">Nổi bật</Label>
                     </div>
-                    
+
                     <Button
                       type="submit"
                       className="w-full bg-green-600 hover:bg-green-700"
@@ -1680,14 +1899,3 @@ export default function Dashboard() {
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-

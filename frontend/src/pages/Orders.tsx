@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { Button } from "../components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Separator } from "../components/ui/separator";
 import { Package, Calendar, DollarSign } from "lucide-react";
@@ -47,17 +52,17 @@ export default function Orders() {
       setLoading(true);
       try {
         const data = await apiGet<any>("/api/orders/mine");
-        
+
         console.log("📦 Raw orders data:", data);
 
         // ✅ FIX: Backend trả về {success, count, orders}
         const ordersArray = data.orders || data || [];
-        
+
         // Parse items nếu là JSON string
         const parsedOrders = ordersArray.map((order: Order) => {
           let parsedItems: OrderItem[] = [];
-          
-          if (typeof order.items === 'string') {
+
+          if (typeof order.items === "string") {
             try {
               parsedItems = JSON.parse(order.items);
             } catch (e) {
@@ -70,7 +75,7 @@ export default function Orders() {
 
           return {
             ...order,
-            items: parsedItems
+            items: parsedItems,
           };
         });
 
@@ -85,6 +90,18 @@ export default function Orders() {
 
     loadOrders();
   }, [user, token]);
+
+  const getImageUrl = (image?: string) => {
+    if (!image) return "/placeholder-plant.jpg";
+
+    // đã là full URL
+    if (image.startsWith("http")) return image;
+
+    // chuẩn hoá path
+    return `http://localhost:5000${
+      image.startsWith("/") ? image : "/" + image
+    }`;
+  };
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -129,7 +146,7 @@ export default function Orders() {
   const getCreatedDate = (order: Order): string => {
     const dateStr = order.created_at || order.createdAt;
     if (!dateStr) return "N/A";
-    
+
     try {
       return new Date(dateStr).toLocaleDateString("vi-VN");
     } catch (e) {
@@ -215,8 +232,9 @@ export default function Orders() {
           <div className="space-y-8">
             {orders.map((order) => {
               const orderId = getOrderId(order);
-              const displayId = orderId.length > 8 ? orderId.slice(-8).toUpperCase() : orderId;
-              
+              const displayId =
+                orderId.length > 8 ? orderId.slice(-8).toUpperCase() : orderId;
+
               return (
                 <Card
                   key={orderId}
@@ -253,31 +271,36 @@ export default function Orders() {
 
                   <CardContent className="p-6">
                     <div className="space-y-5">
-                      {Array.isArray(order.items) && order.items.map((item, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-center gap-5 py-3 border-b last:border-0"
-                        >
-                          <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
-                            <ImageWithFallback
-                              src={item.image || "/placeholder-plant.jpg"}
-                              alt={item.name}
-                              className="w-full h-full object-cover"
-                            />
+                      {Array.isArray(order.items) &&
+                        order.items.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center gap-5 py-3 border-b last:border-0"
+                          >
+                            <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
+                              <ImageWithFallback
+                                src={getImageUrl(item.image)}
+                                alt={item.name}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <div className="flex-1">
+                              <h4 className="font-medium text-gray-900">
+                                {item.name}
+                              </h4>
+                              <p className="text-sm text-gray-600 mt-1">
+                                {item.quantity} ×{" "}
+                                {Number(item.price).toLocaleString("vi-VN")}₫
+                              </p>
+                            </div>
+                            <div className="text-right font-semibold text-lg">
+                              {(
+                                item.quantity * Number(item.price)
+                              ).toLocaleString("vi-VN")}
+                              ₫
+                            </div>
                           </div>
-                          <div className="flex-1">
-                            <h4 className="font-medium text-gray-900">
-                              {item.name}
-                            </h4>
-                            <p className="text-sm text-gray-600 mt-1">
-                              {item.quantity} × {Number(item.price).toLocaleString("vi-VN")}₫
-                            </p>
-                          </div>
-                          <div className="text-right font-semibold text-lg">
-                            {(item.quantity * Number(item.price)).toLocaleString("vi-VN")}₫
-                          </div>
-                        </div>
-                      ))}
+                        ))}
                     </div>
 
                     <Separator className="my-6" />
