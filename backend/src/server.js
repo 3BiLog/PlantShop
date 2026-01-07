@@ -1,4 +1,3 @@
-// src/server.js – FILE HOÀN HẢO, COPY NGUYÊN XI VÀO ĐÈ LÊN
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";

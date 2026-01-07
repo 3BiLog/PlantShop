@@ -1,4 +1,3 @@
-// src/controllers/productController.js
 import pool from "../config/db.js"; // MySQL pool
 
 // LẤY TẤT CẢ SẢN PHẨM

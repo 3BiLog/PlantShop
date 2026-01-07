@@ -1,4 +1,3 @@
-// backend/src/controllers/paymentController.js
 import crypto from "crypto";
 import querystring from "querystring";
 import pool from "../config/db.js";

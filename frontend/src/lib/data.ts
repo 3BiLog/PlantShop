@@ -1,8 +1,3 @@
-// src/data.ts  ← GIỮ TÊN NHƯ CŨ, NHƯNG BÊN TRONG ĐÃ ĐƯỢC "TẨY SẠCH" HOÀN TOÀN!
-
-// Chỉ còn lại các type + 1 ảnh fallback + danh mục
-// Không mockPlants, không mockOrders, không mockUsers → toàn bộ lấy từ MySQL thật
-
 export interface Plant {
   id: number;
   name: string;

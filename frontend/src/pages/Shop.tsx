@@ -1,4 +1,3 @@
-// src/pages/Shop.tsx
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "../components/ui/button";
 import {

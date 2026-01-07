@@ -1,5 +1,3 @@
-// src/utils/seed.js  ← PHIÊN BẢN CUỐI CÙNG HOÀN HẢO – CHẠY NGON, VÀO ADMIN NGAY!!!
-
 import pool from "../config/db.js";
 import bcrypt from "bcrypt";
 

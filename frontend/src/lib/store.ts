@@ -1,5 +1,3 @@
-// frontend/src/lib/store.ts - COMPLETE VERSION với Cart và updateUser
-
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 

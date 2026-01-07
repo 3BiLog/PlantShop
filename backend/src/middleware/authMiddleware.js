@@ -1,5 +1,3 @@
-// backend/middleware/authMiddleware.js - COMPLETE VERSION
-
 import jwt from "jsonwebtoken";
 import pool from "../config/db.js";
 

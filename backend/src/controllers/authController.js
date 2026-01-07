@@ -1,4 +1,3 @@
-// backend/controllers/authController.js (hoặc .ts)
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import db from "../config/db.js"; // kết nối MySQL

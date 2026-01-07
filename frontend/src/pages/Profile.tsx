@@ -1,4 +1,3 @@
-// src/pages/Profile.tsx - ĐÃ CẬP NHẬT với type safety
 import { useState, useEffect } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";

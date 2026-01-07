@@ -1,6 +1,5 @@
 "use client"
 
-// src/pages/Header.tsx - ADMIN CÓ PROFILE
 import { Home, ShoppingBag, Package, ShoppingCart, User, LogOut, Settings, Mail, Menu, X, LayoutDashboard } from "lucide-react"
 import { Link, useNavigate, useLocation } from "react-router-dom"
 import { useAuthStore } from "../lib/store"

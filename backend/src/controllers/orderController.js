@@ -1,4 +1,3 @@
-// backend/controllers/orderController.js - FIXED VERSION
 import pool from "../config/db.js";
 
 // ... existing functions ...

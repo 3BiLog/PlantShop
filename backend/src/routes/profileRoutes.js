@@ -1,4 +1,3 @@
-// backend/routes/profileRoutes.js
 import express from "express";
 import { 
   updateProfile, 

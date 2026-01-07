@@ -1,4 +1,3 @@
-// backend/routes/orderRoutes.js - FIXED VERSION
 import express from "express";
 import {
   placeOrder,

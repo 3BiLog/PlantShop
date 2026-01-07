@@ -1,4 +1,3 @@
-// src/routes/cartRoutes.js - KHÔNG THAY ĐỔI
 import express from "express";
 import {
   getCart,

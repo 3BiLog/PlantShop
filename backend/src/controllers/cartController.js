@@ -1,4 +1,3 @@
-// src/controllers/cartController.js - ĐÃ SỬA
 import pool from "../config/db.js";
 
 // Lấy giỏ hàng của user
